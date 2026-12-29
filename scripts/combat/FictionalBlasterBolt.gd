@@ -40,5 +40,9 @@ func _on_body_entered(body: Node) -> void:
 		if player.combat != null and player.combat.is_invulnerable:
 			return
 		if player.health != null:
-			player.health.take_damage(damage)
+			var dmg_mult := 1.0
+			var sm := get_node_or_null("/root/SettingsManager")
+			if sm != null and sm.has_method(&"get_difficulty_damage_multiplier"):
+				dmg_mult = float(sm.call(&"get_difficulty_damage_multiplier"))
+			player.health.take_damage(damage * dmg_mult)
 	queue_free()

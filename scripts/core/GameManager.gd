@@ -10,6 +10,7 @@ const WORLD_SCENE_PATH: String = "res://scenes/world/World.tscn"
 const TEST_GROUND_PATH: String = "res://scenes/world/TestGround.tscn"
 
 var pending_target_scene: String = WORLD_SCENE_PATH
+var pending_load_save: bool = false
 
 
 func request_scene_with_loading(target_scene_path: String) -> void:
@@ -21,3 +22,13 @@ func request_scene_with_loading(target_scene_path: String) -> void:
 	var err := get_tree().change_scene_to_file(LOADING_SCENE_PATH)
 	if err != OK:
 		push_error("GameManager: Failed to open loading scene (err=%d)" % err)
+
+
+func start_new_game() -> void:
+	pending_load_save = false
+	request_scene_with_loading(WORLD_SCENE_PATH)
+
+
+func continue_game() -> void:
+	pending_load_save = true
+	request_scene_with_loading(WORLD_SCENE_PATH)

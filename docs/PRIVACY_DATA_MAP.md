@@ -9,8 +9,8 @@
 ## Local Storage (`user://`)
 | File / Purpose | Location | Contents | Sensitive / PII? |
 |---|---|---|---|
-| Game Settings | `user://settings.json` (planned Phase 8) | Graphics, audio, control layout, accessibility preferences, schema version | No |
-| Save Slots / Progress | `user://saves/slot_*.json` (planned Phase 6/8) | Mission state, mohalla trust, collectibles, player position, schema version | No |
+| Game Settings | `user://settings.json` (implemented Phase 8, `.bak` fallback) | Graphics, audio, control layout, keybinds, accessibility preferences, schema v1 | No |
+| Save Slots / Progress | `user://saves/slot_*.json` (implemented Phase 6, `.bak` fallback) | Active district, mohalla trust, completed/active missions, player health, schema v1 | No |
 
 ## Security Controls
 - All save and settings files will be validated for field types, ranges, and schema versions before loading.

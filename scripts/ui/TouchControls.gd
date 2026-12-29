@@ -1,6 +1,9 @@
 class_name TouchControls
 extends CanvasLayer
-## Android touch prototype HUD (virtual joystick, jump, sprint, camera look).
+## Customizable Android touch HUD: virtual joystick, look pad, and action cluster
+## (JUMP, SPRINT, DOR, GLIDE, ATK, DODGE, USE). Honors SettingsManager scale, opacity, and handedness.
+
+signal interact_pressed
 
 @export var player_path: NodePath
 @export var camera_path: NodePath
@@ -8,18 +11,21 @@ extends CanvasLayer
 
 @onready var _joystick_base: Control = %JoystickBase
 @onready var _joystick_knob: Control = %JoystickKnob
+@onready var _action_cluster: Control = %ActionCluster
 @onready var _jump_btn: Button = %TouchJumpButton
 @onready var _sprint_btn: Button = %TouchSprintButton
 @onready var _dor_btn: Button = %TouchDorButton
 @onready var _glide_btn: Button = %TouchGlideButton
 @onready var _atk_btn: Button = %TouchAttackButton
 @onready var _dodge_btn: Button = %TouchDodgeButton
+@onready var _use_btn: Button = %TouchUseButton
 @onready var _look_pad: Control = %LookPad
 
 var _player: VeerjaalController = null
 var _camera: ThirdPersonCamera = null
 var _joy_touch_id: int = -1
 var _look_touch_id: int = -1
+var is_left_handed: bool = false
 
 
 func _ready() -> void:
@@ -59,7 +65,62 @@ func _ready() -> void:
 			if _player != null:
 				_player.trigger_dodge_input()
 		)
+	if _use_btn != null:
+		_use_btn.button_down.connect(func() -> void:
+			interact_pressed.emit()
+		)
+
+	_sync_from_settings()
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null and sm.has_signal(&"settings_changed"):
+		sm.settings_changed.connect(_sync_from_settings)
+
 	visible = DisplayServer.is_touchscreen_available()
+
+
+func _sync_from_settings() -> void:
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm == null:
+		return
+	apply_layout(
+		float(sm.get_value("touch_scale", 1.0)),
+		float(sm.get_value("touch_opacity", 0.85)),
+		bool(sm.get_value("left_handed", false))
+	)
+
+
+func apply_layout(scale_factor: float, opacity: float, left_handed: bool) -> void:
+	var clamped_scale := clampf(scale_factor, 0.75, 1.35)
+	var clamped_alpha := clampf(opacity, 0.3, 1.0)
+	is_left_handed = left_handed
+
+	if _joystick_base != null:
+		_joystick_base.modulate.a = clamped_alpha
+		_joystick_base.scale = Vector2(clamped_scale, clamped_scale)
+		if left_handed:
+			_joystick_base.anchor_left = 1.0
+			_joystick_base.anchor_right = 1.0
+			_joystick_base.offset_left = -196.0
+			_joystick_base.offset_right = -36.0
+		else:
+			_joystick_base.anchor_left = 0.0
+			_joystick_base.anchor_right = 0.0
+			_joystick_base.offset_left = 36.0
+			_joystick_base.offset_right = 196.0
+
+	if _action_cluster != null:
+		_action_cluster.modulate.a = clamped_alpha
+		_action_cluster.scale = Vector2(clamped_scale, clamped_scale)
+		if left_handed:
+			_action_cluster.anchor_left = 0.0
+			_action_cluster.anchor_right = 0.0
+			_action_cluster.offset_left = 36.0
+			_action_cluster.offset_right = 276.0
+		else:
+			_action_cluster.anchor_left = 1.0
+			_action_cluster.anchor_right = 1.0
+			_action_cluster.offset_left = -276.0
+			_action_cluster.offset_right = -36.0
 
 
 func bind_targets(player: VeerjaalController, camera: ThirdPersonCamera) -> void:

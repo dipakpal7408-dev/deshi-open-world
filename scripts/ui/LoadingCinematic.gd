@@ -35,6 +35,14 @@ func _ready() -> void:
 		_skip_button.pressed.connect(_on_skip_pressed)
 		_skip_button.disabled = true
 
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null:
+		if _subtitle_label != null:
+			_subtitle_label.visible = bool(sm.get_value("subtitles_enabled", true))
+			var tscale := float(sm.get_value("text_scale", 1.0))
+			_subtitle_label.add_theme_font_size_override(&"font_size", int(round(18.0 * tscale)))
+		sm.apply_to_scene(self)
+
 	_start_threaded_load()
 
 
