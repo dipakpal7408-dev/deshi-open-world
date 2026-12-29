@@ -10,6 +10,8 @@ extends CanvasLayer
 @onready var _joystick_knob: Control = %JoystickKnob
 @onready var _jump_btn: Button = %TouchJumpButton
 @onready var _sprint_btn: Button = %TouchSprintButton
+@onready var _dor_btn: Button = %TouchDorButton
+@onready var _glide_btn: Button = %TouchGlideButton
 @onready var _look_pad: Control = %LookPad
 
 var _player: VeerjaalController = null
@@ -30,6 +32,20 @@ func _ready() -> void:
 		_sprint_btn.toggled.connect(func(pressed: bool) -> void:
 			if _player != null:
 				_player.set_touch_sprint(pressed)
+		)
+	if _dor_btn != null:
+		_dor_btn.button_down.connect(func() -> void:
+			if _player != null:
+				_player.trigger_dor_input()
+		)
+	if _glide_btn != null:
+		_glide_btn.button_down.connect(func() -> void:
+			if _player != null:
+				_player.set_touch_glide(true)
+		)
+		_glide_btn.button_up.connect(func() -> void:
+			if _player != null:
+				_player.set_touch_glide(false)
 		)
 	visible = DisplayServer.is_touchscreen_available()
 
