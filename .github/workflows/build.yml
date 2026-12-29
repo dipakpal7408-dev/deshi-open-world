@@ -123,11 +123,10 @@ jobs:
 
       - name: Export Android debug APK
         id: android_export
-        continue-on-error: true
         run: |
           set -euo pipefail
           mkdir -p builds/android
-          /tmp/godot/godot --headless --verbose --path . --export-debug "Android" builds/android/DESI_OPEN_WORLD_UP.apk 2>&1 | tee builds/android_export.log
+          /tmp/godot/godot --headless --path . --export-debug "Android" builds/android/DESI_OPEN_WORLD_UP.apk
           test -f builds/android/DESI_OPEN_WORLD_UP.apk
           APK_BYTES=$(stat -c%s builds/android/DESI_OPEN_WORLD_UP.apk)
           APK_MB=$((APK_BYTES / 1048576))
@@ -142,11 +141,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desi-open-world-up-builds
-          if-no-files-found: warn
           path: |
             builds/DESI_OPEN_WORLD_UP-Windows.zip
             builds/android/DESI_OPEN_WORLD_UP.apk
-            builds/android_export.log
 
       - name: Publish direct download GitHub Release (v1.0.0)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -156,22 +153,14 @@ jobs:
           name: "DESI OPEN WORLD: UTTAR PRADESH v1.0.0"
           body: |
             **DESI OPEN WORLD: UTTAR PRADESH — v1.0.0** (Godot 4.8, Mobile Renderer)
+            - **Android APK (`arm64-v8a`, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk`
             - **Windows PC (`x86_64`, EXE + PCK zipped):** `DESI_OPEN_WORLD_UP-Windows.zip`
-            - **Android APK (`arm64-v8a`, target API 36, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk` (if attached; check `android_export.log` if pending)
             - All 5 Uttar Pradesh-inspired districts (Varanasi, Lucknow, Noida, Industrial, Residential)
             - Upgraded VEERJAAL character rig (face, eyes with blink, eyebrows, nose, mouth, ears, hair/back hair, neck, arms/forearms, palms with fingers & thumb, thighs/shins/shoes, flowing gamchha scarf)
             - Procedural district PBR materials (`StylizedMaterialKit`)
             - Offline-first single-player, zero ads, zero loot boxes.
           files: |
-            builds/DESI_OPEN_WORLD_UP-Windows.zip
             builds/android/DESI_OPEN_WORLD_UP.apk
-            builds/android_export.log
-          fail_on_unmatched_files: false
+            builds/DESI_OPEN_WORLD_UP-Windows.zip
           overwrite_files: true
           make_latest: "true"
-
-      - name: Fail workflow if Android APK export failed
-        if: steps.android_export.outcome == 'failure'
-        run: |
-          echo "Android APK export failed — check builds/android_export.log in the release/artifact for the exact error."
-          exit 1
