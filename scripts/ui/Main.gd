@@ -49,6 +49,8 @@ func _populate_district_buttons() -> void:
 	for child in _district_buttons.get_children():
 		child.queue_free()
 	for district in DistrictRegistry.get_all_districts():
+		if not bool(district.get("unlocked", false)):
+			continue
 		var btn := Button.new()
 		btn.text = String(district["display_name"]).replace("-Inspired District", "")
 		var did: StringName = district["id"]

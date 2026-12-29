@@ -1,0 +1,73 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/DistrictBase.gd" id="1_base"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_res"]
+sky_top_color = Color(0.22, 0.44, 0.72, 1)
+sky_horizon_color = Color(0.88, 0.78, 0.62, 1)
+
+[sub_resource type="Sky" id="Sky_res"]
+sky_material = SubResource("ProceduralSkyMaterial_res")
+
+[sub_resource type="Environment" id="Environment_res"]
+background_mode = 2
+sky = SubResource("Sky_res")
+ambient_light_source = 2
+ambient_light_color = Color(0.92, 0.88, 0.8, 1)
+ambient_light_energy = 0.52
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_res"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(160, 1.0, 160)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(160, 1.0, 160)
+
+[sub_resource type="BoxMesh" id="BoxMesh_home"]
+size = Vector3(12, 7, 12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_home"]
+size = Vector3(12, 7, 12)
+
+[node name="ResidentialDistrict" type="Node3D"]
+script = ExtResource("1_base")
+district_id = &"residential"
+district_display_name = "Residential District (Expansion Slot)"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_res")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.321394, 0.383022, 0, 0.766044, 0.642788, -0.5, -0.55667, 0.663414, 0, 32, 0)
+shadow_enabled = true
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 18)
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_res")
+
+[node name="NeighborhoodGround" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="NeighborhoodGround"]
+mesh = SubResource("BoxMesh_ground")
+
+[node name="Col" type="CollisionShape3D" parent="NeighborhoodGround"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="CommunityHomeA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 3.5, -10)
+
+[node name="Mesh" type="MeshInstance3D" parent="CommunityHomeA"]
+mesh = SubResource("BoxMesh_home")
+
+[node name="Col" type="CollisionShape3D" parent="CommunityHomeA"]
+shape = SubResource("BoxShape3D_home")
+
+[node name="AnchorA" type="Marker3D" parent="CommunityHomeA" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 5, 0)
+
+[node name="AnchorB" type="Marker3D" parent="." groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 8.5, -10)

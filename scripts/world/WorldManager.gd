@@ -12,6 +12,7 @@ signal mohalla_trust_changed(trust_percent: float)
 @onready var _patrol_container: Node3D = %PatrolContainer
 @onready var _mission_manager: MissionManager = %MissionManager
 @onready var _wanted_system: WantedSystem = %WantedSystem
+@onready var _atmosphere: AtmosphereController = %AtmosphereController
 @onready var _tuntun: TuntunNPC = %Tuntun
 @onready var _motorcycle: VehicleController = %DesiMotorcycle
 @onready var _player: VeerjaalController = %Veerjaal
@@ -35,12 +36,14 @@ signal mohalla_trust_changed(trust_percent: float)
 @onready var _dor_status_label: Label = %DorStatusLabel
 @onready var _district_switch_row: HBoxContainer = %DistrictSwitchRow
 @onready var _toggle_touch_btn: Button = %ToggleTouchButton
+@onready var _mood_btn: Button = %MoodButton
 @onready var _save_btn: Button = %SaveButton
 @onready var _pause_btn: Button = %PauseButton
 @onready var _back_btn: Button = %BackToMenuButton
 
 var active_district: DistrictBase = null
 var mohalla_trust: float = 25.0
+var kites_caught: int = 0
 var _toast_timer: float = 0.0
 var _tuntun_nearby: bool = false
 
@@ -105,10 +108,26 @@ func _ready() -> void:
 	if _player != null and _player.dor != null:
 		_player.dor.target_updated.connect(_on_dor_target_updated)
 		_player.dor.cooldown_updated.connect(_on_dor_cooldown_updated)
+		_player.dor.dor_attached.connect(func(_pos: Vector3) -> void:
+			var am := get_node_or_null("/root/AudioManager")
+			if am != null:
+				am.play_sfx(&"dor_attach")
+		)
 
 	if _toggle_touch_btn != null and _touch_controls != null:
 		_toggle_touch_btn.pressed.connect(func() -> void:
 			_touch_controls.visible = not _touch_controls.visible
+		)
+	if _mood_btn != null and _atmosphere != null:
+		_atmosphere.mood_changed.connect(func(mood_id: StringName, label: String) -> void:
+			_mood_btn.text = label.split(" (")[0]
+			var am := get_node_or_null("/root/AudioManager")
+			if am != null and mood_id == &"dusk_diya":
+				am.play_sfx(&"diya_chime")
+		)
+		_mood_btn.pressed.connect(func() -> void:
+			_atmosphere.cycle_next_mood()
+			show_toast("Atmosphere: %s" % _atmosphere.get_current_mood_label())
 		)
 	if _save_btn != null:
 		_save_btn.pressed.connect(func() -> void:
@@ -155,6 +174,9 @@ func _ready() -> void:
 		)
 		_mission_manager.mission_completed.connect(func(_id: StringName, reward: float) -> void:
 			set_mohalla_trust(mohalla_trust + reward)
+			var am := get_node_or_null("/root/AudioManager")
+			if am != null:
+				am.play_sfx(&"mission_complete")
 			var cfg := _get_settings_manager()
 			var auto_save_on: bool = true if cfg == null else bool(cfg.get_value("auto_save", true))
 			if auto_save_on:
@@ -211,7 +233,26 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0 and _toast_label != null:
 			_toast_label.visible = false
+	_check_runaway_kites()
 	_update_compass_and_prompt()
+
+
+func _check_runaway_kites() -> void:
+	if _player == null or not is_inside_tree():
+		return
+	var ppos := _player.global_position + Vector3(0.0, 1.0, 0.0)
+	for node in get_tree().get_nodes_in_group(&"patang_collectible"):
+		if node is RunawayKite:
+			var kite := node as RunawayKite
+			if kite.try_collect(ppos):
+				kites_caught += 1
+				set_mohalla_trust(mohalla_trust + 5.0)
+				if _player.flow != null:
+					_player.flow.register_chain_action(&"kite_catch", 25.0)
+				var am := get_node_or_null("/root/AudioManager")
+				if am != null:
+					am.play_sfx(&"kite_catch")
+				show_toast("Runaway Kite Caught! (#%d) +5%% Trust" % kites_caught)
 
 
 func _update_compass_and_prompt() -> void:
@@ -342,6 +383,8 @@ func load_district(district_id: StringName) -> bool:
 		_district_label.text = "%s — %s" % [info["display_name"], info["subtitle"]]
 
 	set_mohalla_trust(mohalla_trust)
+	if _atmosphere != null:
+		_atmosphere.bind_district(instance, _player)
 	var cfg := _get_settings_manager()
 	if cfg != null:
 		cfg.apply_to_scene(instance)
@@ -395,6 +438,8 @@ func _build_district_switch_buttons() -> void:
 	for child in _district_switch_row.get_children():
 		child.queue_free()
 	for info in reg.get_all_districts():
+		if not bool(info.get("unlocked", false)):
+			continue
 		var btn := Button.new()
 		btn.text = String(info["display_name"]).replace("-Inspired District", "")
 		var did: StringName = info["id"]
