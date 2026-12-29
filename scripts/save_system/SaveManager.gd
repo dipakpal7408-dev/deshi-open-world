@@ -40,7 +40,7 @@ func validate_save_dict(data: Variant) -> Dictionary:
 		return {}
 
 	var district := String(d.get("active_district", "varanasi"))
-	if not (district in ["varanasi", "lucknow", "noida"]):
+	if not (district in ["varanasi", "lucknow", "noida", "industrial", "residential"]):
 		district = "varanasi"
 
 	var trust := clampf(float(d.get("mohalla_trust", 25.0)), 0.0, 100.0)

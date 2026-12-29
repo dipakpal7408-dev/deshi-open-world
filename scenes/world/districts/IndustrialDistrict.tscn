@@ -1,0 +1,73 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/DistrictBase.gd" id="1_base"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ind"]
+sky_top_color = Color(0.24, 0.28, 0.38, 1)
+sky_horizon_color = Color(0.68, 0.56, 0.44, 1)
+
+[sub_resource type="Sky" id="Sky_ind"]
+sky_material = SubResource("ProceduralSkyMaterial_ind")
+
+[sub_resource type="Environment" id="Environment_ind"]
+background_mode = 2
+sky = SubResource("Sky_ind")
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.68, 0.6, 1)
+ambient_light_energy = 0.45
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_ind"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(160, 1.0, 160)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(160, 1.0, 160)
+
+[sub_resource type="BoxMesh" id="BoxMesh_warehouse"]
+size = Vector3(24, 10, 16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_warehouse"]
+size = Vector3(24, 10, 16)
+
+[node name="IndustrialDistrict" type="Node3D"]
+script = ExtResource("1_base")
+district_id = &"industrial"
+district_display_name = "Industrial District (Expansion Slot)"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_ind")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.321394, 0.383022, 0, 0.766044, 0.642788, -0.5, -0.55667, 0.663414, 0, 32, 0)
+shadow_enabled = true
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 18)
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_ind")
+
+[node name="YardGround" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="YardGround"]
+mesh = SubResource("BoxMesh_ground")
+
+[node name="Col" type="CollisionShape3D" parent="YardGround"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="WarehouseA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5, -14)
+
+[node name="Mesh" type="MeshInstance3D" parent="WarehouseA"]
+mesh = SubResource("BoxMesh_warehouse")
+
+[node name="Col" type="CollisionShape3D" parent="WarehouseA"]
+shape = SubResource("BoxShape3D_warehouse")
+
+[node name="AnchorA" type="Marker3D" parent="WarehouseA" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 6, 0)
+
+[node name="AnchorB" type="Marker3D" parent="." groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 11, -14)

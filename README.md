@@ -39,6 +39,7 @@ A fresh 3D open-world action-adventure game built in **Godot 4.8 (GDScript)** fo
 - [Build & Export Guide](docs/BUILD_AND_EXPORT.md)
 - [Test Plan](docs/TEST_PLAN.md)
 - [Asset Licenses Register](docs/ASSET_LICENSES.csv)
+- [Audio & Hindi VO Guide](docs/AUDIO_VO_GUIDE.md)
 - [Privacy & Data Map](docs/PRIVACY_DATA_MAP.md)
 - [Privacy Policy](docs/PRIVACY_POLICY.md)
 - [Play Store Listing, Data Safety & Content Rating](docs/PLAY_STORE_LISTING.md)

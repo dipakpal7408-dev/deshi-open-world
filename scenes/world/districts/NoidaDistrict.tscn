@@ -1,6 +1,7 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/DistrictBase.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://scenes/world/RunawayKite.tscn" id="2_kite"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_noida"]
 sky_top_color = Color(0.12, 0.28, 0.56, 1)
@@ -24,13 +25,19 @@ fog_density = 0.0025
 [sub_resource type="NavigationMesh" id="NavigationMesh_noida"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_expressway"]
-size = Vector3(200, 1.0, 200)
+size = Vector3(260, 1.0, 260)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_expressway"]
-size = Vector3(200, 1.0, 200)
+size = Vector3(260, 1.0, 260)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_asphalt"]
 albedo_color = Color(0.18, 0.2, 0.24, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_stripe"]
+size = Vector3(0.45, 0.08, 120)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stripe"]
+albedo_color = Color(0.96, 0.82, 0.22, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_tower"]
 size = Vector3(14, 34, 14)
@@ -38,22 +45,27 @@ size = Vector3(14, 34, 14)
 [sub_resource type="BoxShape3D" id="BoxShape3D_tower"]
 size = Vector3(14, 34, 14)
 
+[sub_resource type="BoxMesh" id="BoxMesh_tall_tower"]
+size = Vector3(16, 46, 16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tall_tower"]
+size = Vector3(16, 46, 16)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
 albedo_color = Color(0.24, 0.48, 0.68, 1)
-metallic = 0.4
-roughness = 0.2
+metallic = 0.45
+roughness = 0.18
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slate"]
+albedo_color = Color(0.28, 0.34, 0.42, 1)
+metallic = 0.35
+roughness = 0.28
 
 [sub_resource type="BoxMesh" id="BoxMesh_flyover"]
-size = Vector3(16, 1.5, 90)
+size = Vector3(16, 1.5, 110)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_flyover"]
-size = Vector3(16, 1.5, 90)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_beacon"]
-albedo_color = Color(1, 0.68, 0.08, 1)
-emission_enabled = true
-emission = Color(1, 0.58, 0.05, 1)
-emission_energy_multiplier = 1.6
+size = Vector3(16, 1.5, 110)
 
 [node name="NoidaDistrict" type="Node3D"]
 script = ExtResource("1_base")
@@ -95,6 +107,11 @@ surface_material_override/0 = SubResource("StandardMaterial3D_asphalt")
 [node name="Col" type="CollisionShape3D" parent="FlyoverDeck"]
 shape = SubResource("BoxShape3D_flyover")
 
+[node name="FlyoverLaneDivider" type="MeshInstance3D" parent="FlyoverDeck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
 [node name="TechTowerWest" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 17, -12)
 
@@ -121,7 +138,47 @@ shape = SubResource("BoxShape3D_tower")
 [node name="CraneAnchorEast" type="Marker3D" parent="TechTowerEast" groups=["dor_attachable"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 16, 0)
 
+[node name="SkylineTowerNorthWest" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 23, -44)
+
+[node name="Mesh" type="MeshInstance3D" parent="SkylineTowerNorthWest"]
+mesh = SubResource("BoxMesh_tall_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_slate")
+
+[node name="Col" type="CollisionShape3D" parent="SkylineTowerNorthWest"]
+shape = SubResource("BoxShape3D_tall_tower")
+
+[node name="CraneAnchorNW" type="Marker3D" parent="SkylineTowerNorthWest" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 20, 0)
+
+[node name="SkylineTowerNorthEast" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 23, -44)
+
+[node name="Mesh" type="MeshInstance3D" parent="SkylineTowerNorthEast"]
+mesh = SubResource("BoxMesh_tall_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_slate")
+
+[node name="Col" type="CollisionShape3D" parent="SkylineTowerNorthEast"]
+shape = SubResource("BoxShape3D_tall_tower")
+
+[node name="CraneAnchorNE" type="Marker3D" parent="SkylineTowerNorthEast" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 20, 0)
+
 [node name="SkylineBeacon" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
 light_color = Color(1, 0.78, 0.35, 1)
 omni_range = 24.0
+
+[node name="SkylineBeaconNorth" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, -36)
+light_color = Color(0.55, 0.85, 1.0, 1)
+omni_range = 24.0
+
+[node name="RunawayKite1" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.0, 4)
+
+[node name="RunawayKite2" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 18.0, -12)
+
+[node name="RunawayKite3" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 18.0, -12)

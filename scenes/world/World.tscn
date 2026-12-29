@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/police/WantedSystem.gd" id="14_wanted"]
 [ext_resource type="PackedScene" path="res://scenes/police/FictionalPatrolUnit.tscn" id="15_patrol"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="16_pause"]
+[ext_resource type="Script" path="res://scripts/world/AtmosphereController.gd" id="17_atmos"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -53,6 +54,10 @@ script = ExtResource("14_wanted")
 
 [node name="PatrolContainer" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="AtmosphereController" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("17_atmos")
 
 [node name="ThirdPersonCamera" parent="." instance=ExtResource("4_cam")]
 unique_name_in_owner = true
@@ -160,6 +165,11 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 text = "Touch"
+
+[node name="MoodButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Golden Hour"
 
 [node name="SaveButton" type="Button" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
