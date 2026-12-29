@@ -105,7 +105,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.62, 0.75, 1)
 theme_override_font_sizes/font_size = 12
-text = "Phase 8 • Offline-First • Zero Ads • Godot 4.8"
+text = "v1.0.0 • Offline-First • Zero Ads • Godot 4.8"
 horizontal_alignment = 1
 
 [node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]

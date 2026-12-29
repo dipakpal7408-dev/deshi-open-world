@@ -10,6 +10,10 @@ extends Node3D
 @onready var nav_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D") as NavigationRegion3D
 
 
+func _ready() -> void:
+	StylizedMaterialKit.apply_to_district(self, district_id)
+
+
 func get_spawn_position() -> Vector3:
 	if player_spawn != null:
 		return player_spawn.global_position

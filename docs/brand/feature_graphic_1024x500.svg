@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1026"/>
+      <stop offset="55%" stop-color="#1A2454"/>
+      <stop offset="100%" stop-color="#C86D28"/>
+    </linearGradient>
+    <linearGradient id="dorLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFD166" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFD166" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#F77F00" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <!-- Stylized skyline silhouette: ghats, heritage arch, towers -->
+  <path d="M0,430 L120,430 L120,380 L190,380 L190,350 L260,350 L260,410 L360,410 L360,340 Q410,280 460,340 L460,410 L580,410 L580,290 L650,290 L650,410 L700,410 L700,220 L775,220 L775,410 L820,410 L820,170 L900,170 L900,430 L1024,430 L1024,500 L0,500 Z" fill="#090D1F" opacity="0.9"/>
+  <!-- Glowing dor arc -->
+  <path d="M40,210 Q420,90 880,175" fill="none" stroke="url(#dorLine)" stroke-width="6"/>
+  <!-- Geometric kite badge -->
+  <polygon points="880,115 935,170 880,225 825,170" fill="none" stroke="#FFB703" stroke-width="7"/>
+  <!-- Exact Game Title -->
+  <text x="64" y="210" font-family="sans-serif" font-weight="800" font-size="52" fill="#FFD166">DESI OPEN WORLD</text>
+  <text x="64" y="268" font-family="sans-serif" font-weight="700" font-size="40" fill="#FFFFFF">UTTAR PRADESH</text>
+  <text x="64" y="318" font-family="sans-serif" font-size="22" fill="#C9D6F0">VEERJAAL • Varanasi • Lucknow • Noida • Dor Shakti</text>
+</svg>
