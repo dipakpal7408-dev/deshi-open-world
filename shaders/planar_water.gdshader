@@ -9,6 +9,7 @@ uniform vec3 sky_reflect_color : source_color = vec3(0.96, 0.68, 0.42);
 uniform vec3 glint_color : source_color = vec3(1.0, 0.82, 0.46);
 uniform float wave_speed : hint_range(0.05, 1.5) = 0.28;
 uniform float wave_strength : hint_range(0.01, 0.25) = 0.06;
+uniform float reflection_scale : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
 	vec2 uv1 = UV * 16.0 + vec2(TIME * wave_speed * 0.35, TIME * wave_speed * 0.18);
@@ -20,7 +21,7 @@ void fragment() {
 
 	float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
 	vec3 base = mix(deep_color, shallow_color, clamp(ripple * 0.25 + 0.5, 0.0, 1.0));
-	vec3 reflected = mix(base, sky_reflect_color, clamp(fresnel * 0.85 + 0.08, 0.0, 0.88));
+	vec3 reflected = mix(base, sky_reflect_color, clamp((fresnel * 0.85 + 0.08) * reflection_scale, 0.0, 0.88));
 
 	float sparkle = pow(max(0.0, sin(uv1.x * 4.5 + w2 * 2.0) * cos(uv2.y * 4.2 + w1 * 2.0)), 14.0);
 	ALBEDO = reflected;

@@ -169,6 +169,8 @@ func _build_ember_particles() -> void:
 	var mote := SphereMesh.new()
 	mote.radius = 0.06
 	mote.height = 0.12
+	mote.radial_segments = 6
+	mote.rings = 3
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(1.0, 0.80, 0.32, 0.85)
 	mat.emission_enabled = true
@@ -312,6 +314,24 @@ func has_hdri_sky() -> bool:
 
 func has_volumetric_shafts() -> bool:
 	return _volumetric_root != null and _volumetric_root.get_child_count() > 0
+
+
+func apply_graphics_quality(settings_mgr: Node) -> void:
+	if settings_mgr == null:
+		return
+	var pq := clampf(float(settings_mgr.get_value("particle_quality", 0.85)), 0.2, 1.0)
+	var shafts_on := bool(settings_mgr.get_value("volumetric_shafts", true))
+	var glow_on := bool(settings_mgr.get_value("glow_enabled", true))
+	var refl_on := bool(settings_mgr.get_value("wet_reflections", true))
+	if _rain_particles != null:
+		_rain_particles.amount_ratio = pq
+	if _ember_particles != null:
+		_ember_particles.amount_ratio = pq
+	if _volumetric_root != null:
+		_volumetric_root.visible = shafts_on
+	if _target_env != null and _target_env.environment != null:
+		_target_env.environment.glow_enabled = glow_on
+	StylizedMaterialKit.set_reflections_enabled(refl_on)
 
 
 func _process(delta: float) -> void:

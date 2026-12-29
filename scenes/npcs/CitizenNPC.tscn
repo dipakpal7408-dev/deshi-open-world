@@ -9,6 +9,8 @@ height = 1.75
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_npc"]
 radius = 0.28
 height = 1.35
+radial_segments = 14
+rings = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_citizen"]
 albedo_color = Color(0.28, 0.56, 0.48, 1)
@@ -16,6 +18,8 @@ albedo_color = Color(0.28, 0.56, 0.48, 1)
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
 radius = 0.17
 height = 0.34
+radial_segments = 14
+rings = 8
 
 [node name="CitizenNPC" type="CharacterBody3D"]
 collision_layer = 2

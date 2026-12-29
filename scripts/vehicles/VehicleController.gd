@@ -77,6 +77,8 @@ func _attach_lights_and_exhaust() -> void:
 		var lm := SphereMesh.new()
 		lm.radius = 0.11
 		lm.height = 0.16
+		lm.radial_segments = 12
+		lm.rings = 6
 		lens.mesh = lm
 		lens.position = Vector3(xo, light_y, front_z)
 		lens.material_override = head_mat
@@ -124,11 +126,16 @@ func _attach_lights_and_exhaust() -> void:
 	var puff := SphereMesh.new()
 	puff.radius = 0.10
 	puff.height = 0.20
+	puff.radial_segments = 8
+	puff.rings = 4
 	var pmat := StandardMaterial3D.new()
 	pmat.albedo_color = Color(0.68, 0.70, 0.74, 0.42)
 	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	puff.material = pmat
 	_exhaust.draw_pass_1 = puff
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null:
+		_exhaust.amount_ratio = clampf(float(sm.get_value("particle_quality", 0.85)), 0.2, 1.0)
 	add_child(_exhaust)
 
 
@@ -263,6 +270,10 @@ func _physics_process(delta: float) -> void:
 			honk_horn()
 		var throttle := Input.get_axis(&"move_backward", &"move_forward")
 		var steer := Input.get_axis(&"move_left", &"move_right")
+		if absf(throttle) < 0.05 and absf(steer) < 0.05 and _driver != null and _driver.has_method(&"get_touch_move_vector"):
+			var tv: Vector2 = _driver.get_touch_move_vector()
+			throttle = -tv.y
+			steer = tv.x
 		var braking := Input.is_action_pressed(&"jump")
 		apply_drive_input(throttle, steer, braking, delta)
 		if _driver != null:

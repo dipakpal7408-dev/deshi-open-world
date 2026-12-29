@@ -83,6 +83,8 @@ func save_current_state() -> bool:
 		"completed_missions": _mission_manager.to_save_array() if _mission_manager != null else [],
 		"active_mission_id": String(_mission_manager.active_mission_id) if _mission_manager != null else "",
 		"player_health": _player.health.current_health if (_player != null and _player.health != null) else 100.0,
+		"kites_caught": kites_caught,
+		"mood_index": _atmosphere.current_mood_index if _atmosphere != null else 0,
 	}
 	var ok: bool = bool(sm.save_game(data))
 	show_toast("Game Saved!" if ok else "Save Failed!")
@@ -261,6 +263,7 @@ func _ready() -> void:
 
 	# Restore save if launched via Continue on Main Menu
 	var loaded_hp: float = -1.0
+	var loaded_mood: int = -1
 	if gm != null and bool(gm.get("pending_load_save")):
 		gm.pending_load_save = false
 		var sm := _get_save_manager()
@@ -269,6 +272,8 @@ func _ready() -> void:
 			start_id = StringName(saved.get("active_district", String(start_id)))
 			mohalla_trust = float(saved.get("mohalla_trust", mohalla_trust))
 			loaded_hp = float(saved.get("player_health", 100.0))
+			kites_caught = maxi(0, int(saved.get("kites_caught", kites_caught)))
+			loaded_mood = int(saved.get("mood_index", -1))
 			if _mission_manager != null:
 				_mission_manager.load_from_save(
 					saved.get("completed_missions", []),
@@ -277,6 +282,8 @@ func _ready() -> void:
 			show_toast("Save Restored (%s)" % String(start_id).capitalize())
 
 	load_district(start_id)
+	if loaded_mood >= 0 and _atmosphere != null:
+		_atmosphere.apply_mood(loaded_mood)
 	if loaded_hp > 0.0 and _player != null and _player.health != null:
 		_player.health.current_health = clampf(loaded_hp, 1.0, _player.health.max_health)
 		_on_health_changed(_player.health.current_health, _player.health.max_health)
@@ -400,6 +407,10 @@ func _apply_user_settings() -> void:
 		_interact_prompt.add_theme_font_size_override(&"font_size", int(round(17.0 * tscale)))
 	if active_district != null:
 		cfg.apply_to_scene(active_district)
+	if _camera != null:
+		cfg.apply_to_scene(_camera)
+	if _atmosphere != null:
+		_atmosphere.apply_graphics_quality(cfg)
 
 
 func toggle_pause() -> void:
@@ -468,11 +479,15 @@ func load_district(district_id: StringName) -> bool:
 		_district_label.text = "%s — %s" % [info["display_name"], info["subtitle"]]
 
 	set_mohalla_trust(mohalla_trust)
+	var cfg := _get_settings_manager()
 	if _atmosphere != null:
 		_atmosphere.bind_district(instance, _player)
-	var cfg := _get_settings_manager()
+		if cfg != null:
+			_atmosphere.apply_graphics_quality(cfg)
 	if cfg != null:
 		cfg.apply_to_scene(instance)
+		if _camera != null:
+			cfg.apply_to_scene(_camera)
 	district_loaded.emit(district_id)
 	return true
 
@@ -664,6 +679,11 @@ func _on_wanted_level_changed(level: int, label_text: String) -> void:
 			_patrol_container.add_child(unit)
 			unit.global_position = _player.global_position + Vector3(12.0 + float(i) * 3.0, 0.4, 8.0)
 			unit.set_wanted_context(_player, level)
+
+
+func _exit_tree() -> void:
+	if _ped_manager != null:
+		_ped_manager.release_pool()
 
 
 func _on_back_pressed() -> void:

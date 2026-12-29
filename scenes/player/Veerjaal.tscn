@@ -52,14 +52,20 @@ roughness = 0.65
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_torso"]
 radius = 0.23
 height = 0.68
+radial_segments = 18
+rings = 5
 
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
 radius = 0.175
 height = 0.36
+radial_segments = 20
+rings = 12
 
 [sub_resource type="SphereMesh" id="SphereMesh_hair_cap"]
 radius = 0.185
 height = 0.24
+radial_segments = 18
+rings = 10
 
 [sub_resource type="BoxMesh" id="BoxMesh_hair_fringe"]
 size = Vector3(0.28, 0.07, 0.14)
@@ -67,6 +73,8 @@ size = Vector3(0.28, 0.07, 0.14)
 [sub_resource type="SphereMesh" id="SphereMesh_hair_back"]
 radius = 0.186
 height = 0.28
+radial_segments = 16
+rings = 8
 
 [sub_resource type="BoxMesh" id="BoxMesh_sideburn"]
 size = Vector3(0.032, 0.10, 0.065)
@@ -74,10 +82,14 @@ size = Vector3(0.032, 0.10, 0.065)
 [sub_resource type="SphereMesh" id="SphereMesh_eye"]
 radius = 0.032
 height = 0.05
+radial_segments = 10
+rings = 6
 
 [sub_resource type="SphereMesh" id="SphereMesh_pupil"]
 radius = 0.018
 height = 0.032
+radial_segments = 8
+rings = 4
 
 [sub_resource type="BoxMesh" id="BoxMesh_brow"]
 size = Vector3(0.07, 0.016, 0.025)
@@ -94,10 +106,14 @@ size = Vector3(0.22, 0.22, 0.05)
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_upper_limb"]
 radius = 0.078
 height = 0.36
+radial_segments = 12
+rings = 4
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_lower_limb"]
 radius = 0.065
 height = 0.34
+radial_segments = 12
+rings = 4
 
 [sub_resource type="BoxMesh" id="BoxMesh_palm"]
 size = Vector3(0.09, 0.095, 0.042)
@@ -115,6 +131,7 @@ size = Vector3(0.18, 0.68, 0.045)
 top_radius = 0.03
 bottom_radius = 0.03
 height = 1.0
+radial_segments = 8
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dor_glow"]
 albedo_color = Color(1, 0.85, 0.2, 1)
@@ -137,6 +154,8 @@ scale_max = 1.2
 [sub_resource type="SphereMesh" id="SphereMesh_spark"]
 radius = 0.06
 height = 0.12
+radial_segments = 6
+rings = 3
 
 [node name="Veerjaal" type="CharacterBody3D"]
 collision_layer = 2

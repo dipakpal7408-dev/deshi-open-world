@@ -30,6 +30,17 @@ static func set_world_wetness(wetness: float, sky_tint: Color) -> void:
 			wm.set_shader_parameter("sky_reflect_color", sky_tint)
 
 
+static func set_reflections_enabled(enabled: bool) -> void:
+	if _cache.has(&"asphalt_wet"):
+		var sm := _cache[&"asphalt_wet"] as ShaderMaterial
+		if sm != null:
+			sm.set_shader_parameter("reflection_scale", 1.0 if enabled else 0.0)
+	if _cache.has(&"river_water"):
+		var wm := _cache[&"river_water"] as ShaderMaterial
+		if wm != null:
+			wm.set_shader_parameter("reflection_scale", 1.0 if enabled else 0.15)
+
+
 static func set_night_emission_strength(strength: float) -> void:
 	var s := clampf(strength, 0.15, 2.6)
 	if _cache.has(&"glass_tower"):

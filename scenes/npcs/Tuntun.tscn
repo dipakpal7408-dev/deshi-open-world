@@ -5,6 +5,8 @@
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_tuntun"]
 radius = 0.3
 height = 1.35
+radial_segments = 14
+rings = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tuntun"]
 albedo_color = Color(0.95, 0.52, 0.16, 1)
@@ -12,10 +14,14 @@ albedo_color = Color(0.95, 0.52, 0.16, 1)
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
 radius = 0.18
 height = 0.36
+radial_segments = 14
+rings = 8
 
 [sub_resource type="SphereMesh" id="SphereMesh_marker"]
 radius = 0.16
 height = 0.32
+radial_segments = 10
+rings = 6
 
 [node name="Tuntun" type="Node3D"]
 script = ExtResource("1_tuntun")

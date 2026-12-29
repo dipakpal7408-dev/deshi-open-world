@@ -9,6 +9,8 @@ height = 1.8
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_enemy"]
 radius = 0.32
 height = 1.4
+radial_segments = 14
+rings = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_brawler"]
 albedo_color = Color(0.62, 0.16, 0.18, 1)
@@ -16,6 +18,8 @@ albedo_color = Color(0.62, 0.16, 0.18, 1)
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
 radius = 0.18
 height = 0.36
+radial_segments = 14
+rings = 8
 
 [node name="EnemyBrawler" type="CharacterBody3D"]
 collision_layer = 4

@@ -42,7 +42,7 @@ static func _make_pbr_mat(color: Color, metallic: float = 0.0, roughness: float 
 	return m
 
 
-static func _add_multimesh(parent: Node3D, mm_name: String, mesh: Mesh, transforms: Array[Transform3D], mat: Material) -> MultiMeshInstance3D:
+static func _add_multimesh(parent: Node3D, mm_name: String, mesh: Mesh, transforms: Array[Transform3D], mat: Material, cull_distance: float = 125.0) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -55,8 +55,50 @@ static func _add_multimesh(parent: Node3D, mm_name: String, mesh: Mesh, transfor
 	if mat != null:
 		mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = cull_distance
+	mmi.visibility_range_end_margin = 12.0
+	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	parent.add_child(mmi)
 	return mmi
+
+
+static func _add_market_canopies(root: Node3D, positions: Array[Vector3]) -> void:
+	var awning := BoxMesh.new()
+	awning.size = Vector3(3.8, 0.16, 2.6)
+	var post := CylinderMesh.new()
+	post.top_radius = 0.08
+	post.bottom_radius = 0.09
+	post.height = 2.6
+	post.radial_segments = 8
+	var awning_t: Array[Transform3D] = []
+	var post_t: Array[Transform3D] = []
+	for p in positions:
+		awning_t.append(Transform3D(Basis.IDENTITY, p + Vector3(0.0, 2.65, 0.0)))
+		post_t.append(Transform3D(Basis.IDENTITY, p + Vector3(-1.6, 1.3, -1.0)))
+		post_t.append(Transform3D(Basis.IDENTITY, p + Vector3(1.6, 1.3, -1.0)))
+	_add_multimesh(root, "InstancedMarketAwnings", awning, awning_t, _make_pbr_mat(Color(0.84, 0.34, 0.14), 0.0, 0.85), 110.0)
+	_add_multimesh(root, "InstancedMarketPosts", post, post_t, _make_pbr_mat(Color(0.36, 0.24, 0.14), 0.0, 0.9), 110.0)
+
+
+static func _add_rooftop_water_tanks(root: Node3D, positions: Array[Vector3]) -> void:
+	var tank := CylinderMesh.new()
+	tank.top_radius = 0.85
+	tank.bottom_radius = 0.85
+	tank.height = 1.65
+	tank.radial_segments = 14
+	var t_list: Array[Transform3D] = []
+	for p in positions:
+		t_list.append(Transform3D(Basis.IDENTITY, p))
+	_add_multimesh(root, "InstancedRooftopTanks", tank, t_list, _make_pbr_mat(Color(0.14, 0.16, 0.20), 0.12, 0.55), 145.0)
+
+
+static func _add_road_stripes(root: Node3D, z_start: float, count: int, spacing: float, x_pos: float, y_pos: float) -> void:
+	var stripe := BoxMesh.new()
+	stripe.size = Vector3(0.36, 0.04, 3.2)
+	var t_list: Array[Transform3D] = []
+	for i in range(count):
+		t_list.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, y_pos, z_start + float(i) * spacing)))
+	_add_multimesh(root, "InstancedRoadMarkings", stripe, t_list, _make_pbr_mat(Color(0.92, 0.86, 0.68), 0.0, 0.65), 100.0)
 
 
 static func _enhance_varanasi(root: Node3D) -> void:
@@ -122,11 +164,23 @@ static func _enhance_varanasi(root: Node3D) -> void:
 	var boat_lamp := SphereMesh.new()
 	boat_lamp.radius = 0.26
 	boat_lamp.height = 0.52
+	boat_lamp.radial_segments = 10
+	boat_lamp.rings = 6
 	var boat_l_t: Array[Transform3D] = [
 		Transform3D(Basis.IDENTITY, Vector3(-19.2, -0.7, 53.0)),
 		Transform3D(Basis.IDENTITY, Vector3(20.6, -0.7, 59.0)),
 	]
-	_add_multimesh(root, "InstancedBoatLanterns", boat_lamp, boat_l_t, _make_emissive_mat(Color(1.0, 0.68, 0.18), 3.0))
+	_add_multimesh(root, "InstancedBoatLanterns", boat_lamp, boat_l_t, _make_emissive_mat(Color(1.0, 0.68, 0.18), 3.0), 135.0)
+
+	# 5. Old-city market canopy stalls along upper lane & rooftop water tanks for parkour authenticity
+	_add_market_canopies(root, [
+		Vector3(-22.0, 1.0, -2.0), Vector3(-12.0, 1.0, -2.0),
+		Vector3(12.0, 1.0, -2.0), Vector3(22.0, 1.0, -2.0),
+	])
+	_add_rooftop_water_tanks(root, [
+		Vector3(-20.0, 12.2, -24.0), Vector3(20.0, 14.2, -24.0),
+		Vector3(-36.0, 10.2, -16.0), Vector3(36.0, 11.2, -18.0),
+	])
 
 
 static func _enhance_lucknow(root: Node3D) -> void:
@@ -198,6 +252,30 @@ static func _enhance_lucknow(root: Node3D) -> void:
 	ring_mi.material_override = _make_pbr_mat(Color(0.92, 0.88, 0.78), 0.15, 0.14)
 	root.add_child(ring_mi)
 
+	# 5. Nawabi bazaar awnings & manicured boulevard trees
+	_add_market_canopies(root, [
+		Vector3(-20.0, 0.0, 18.0), Vector3(20.0, 0.0, 18.0),
+		Vector3(-20.0, 0.0, 26.0), Vector3(20.0, 0.0, 26.0),
+	])
+	var lk_trunk := CylinderMesh.new()
+	lk_trunk.top_radius = 0.22
+	lk_trunk.bottom_radius = 0.32
+	lk_trunk.height = 3.4
+	lk_trunk.radial_segments = 12
+	var lk_canopy := SphereMesh.new()
+	lk_canopy.radius = 2.0
+	lk_canopy.height = 3.2
+	lk_canopy.radial_segments = 14
+	lk_canopy.rings = 10
+	var lt: Array[Transform3D] = []
+	var lc: Array[Transform3D] = []
+	var lk_pts: Array[Vector3] = [Vector3(-18, 0, -24), Vector3(18, 0, -24), Vector3(-24, 0, 8), Vector3(24, 0, 8)]
+	for lp in lk_pts:
+		lt.append(Transform3D(Basis.IDENTITY, lp + Vector3(0.0, 1.7, 0.0)))
+		lc.append(Transform3D(Basis.IDENTITY, lp + Vector3(0.0, 4.2, 0.0)))
+	_add_multimesh(root, "InstancedAvenueTrunks", lk_trunk, lt, _make_pbr_mat(Color(0.35, 0.23, 0.14), 0.0, 0.9), 130.0)
+	_add_multimesh(root, "InstancedAvenueCanopies", lk_canopy, lc, StylizedMaterialKit.get_material(&"grass"), 130.0)
+
 
 static func _enhance_noida(root: Node3D) -> void:
 	# 1. Iconic Cable-Stayed Flyover Arch (inspired by modern NCR expressways)
@@ -251,13 +329,21 @@ static func _enhance_noida(root: Node3D) -> void:
 	var beacon_mesh := SphereMesh.new()
 	beacon_mesh.radius = 0.55
 	beacon_mesh.height = 1.1
+	beacon_mesh.radial_segments = 10
+	beacon_mesh.rings = 6
 	var beacon_t: Array[Transform3D] = [
 		Transform3D(Basis.IDENTITY, Vector3(-24.0, 35.2, -12.0)),
 		Transform3D(Basis.IDENTITY, Vector3(24.0, 35.2, -12.0)),
 		Transform3D(Basis.IDENTITY, Vector3(-34.0, 47.2, -44.0)),
 		Transform3D(Basis.IDENTITY, Vector3(34.0, 47.2, -44.0)),
 	]
-	_add_multimesh(root, "InstancedTowerBeacons", beacon_mesh, beacon_t, _make_emissive_mat(Color(1.0, 0.24, 0.22), 3.2))
+	_add_multimesh(root, "InstancedTowerBeacons", beacon_mesh, beacon_t, _make_emissive_mat(Color(1.0, 0.24, 0.22), 3.2), 180.0)
+
+	# 4. Indian expressway lane markings & rooftop utility tanks
+	_add_road_stripes(root, -44.0, 14, 6.8, 0.0, 6.12)
+	_add_rooftop_water_tanks(root, [
+		Vector3(-24.0, 34.4, -12.0), Vector3(24.0, 34.4, -12.0),
+	])
 
 
 static func _enhance_industrial(root: Node3D) -> void:
@@ -270,7 +356,9 @@ static func _enhance_industrial(root: Node3D) -> void:
 	for i in range(20):
 		var x := -38.0 + float(i) * 4.0
 		transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, 0.6, -4.0)))
-	_add_multimesh(root, "InstancedHazardBollards", bollard, transforms, _make_pbr_mat(Color(0.95, 0.62, 0.12), 0.2, 0.55))
+	_add_multimesh(root, "InstancedHazardBollards", bollard, transforms, _make_pbr_mat(Color(0.95, 0.62, 0.12), 0.2, 0.55), 105.0)
+	_add_road_stripes(root, -28.0, 10, 6.2, 0.0, 0.05)
+	_add_rooftop_water_tanks(root, [Vector3(-18.0, 8.8, -14.0), Vector3(18.0, 8.8, -14.0)])
 
 
 static func _enhance_residential(root: Node3D) -> void:
@@ -295,5 +383,7 @@ static func _enhance_residential(root: Node3D) -> void:
 	for pos in tree_positions:
 		t_trunks.append(Transform3D(Basis.IDENTITY, pos + Vector3(0, 1.8, 0)))
 		t_canopy.append(Transform3D(Basis.IDENTITY, pos + Vector3(0, 4.4, 0)))
-	_add_multimesh(root, "InstancedParkTrunks", trunk, t_trunks, _make_pbr_mat(Color(0.36, 0.24, 0.14), 0.0, 0.9))
-	_add_multimesh(root, "InstancedParkCanopies", canopy, t_canopy, StylizedMaterialKit.get_material(&"grass"))
+	_add_multimesh(root, "InstancedParkTrunks", trunk, t_trunks, _make_pbr_mat(Color(0.36, 0.24, 0.14), 0.0, 0.9), 130.0)
+	_add_multimesh(root, "InstancedParkCanopies", canopy, t_canopy, StylizedMaterialKit.get_material(&"grass"), 130.0)
+	_add_road_stripes(root, -24.0, 9, 6.0, 0.0, 0.05)
+	_add_rooftop_water_tanks(root, [Vector3(-22.0, 10.6, -18.0), Vector3(22.0, 10.6, -18.0)])
