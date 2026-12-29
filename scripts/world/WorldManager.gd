@@ -46,6 +46,7 @@ var mohalla_trust: float = 25.0
 var kites_caught: int = 0
 var _toast_timer: float = 0.0
 var _tuntun_nearby: bool = false
+var _extra_vehicle: VehicleController = null
 
 
 func _get_registry() -> Node:
@@ -167,6 +168,8 @@ func _ready() -> void:
 		_mission_manager.mission_started.connect(func(m: Dictionary) -> void:
 			if _mission_banner != null:
 				_mission_banner.text = "%s: %s" % [m["title"], m["objective_text"]]
+			if m.get("type") == &"defeat_boss" and _player != null:
+				_spawn_boss_enemy(_player.global_position)
 		)
 		_mission_manager.objective_updated.connect(func(_id: StringName, text: String) -> void:
 			if _mission_banner != null:
@@ -189,6 +192,10 @@ func _ready() -> void:
 
 	if _wanted_system != null:
 		_wanted_system.wanted_level_changed.connect(_on_wanted_level_changed)
+	if _sheru != null:
+		_sheru.collectible_spotted.connect(func(_pos: Vector3) -> void:
+			show_toast("Sheru spotted a runaway kite nearby!", 2.6)
+		)
 	if _motorcycle != null:
 		_motorcycle.speed_changed.connect(func(kmh: float) -> void:
 			if _speed_label != null:
@@ -259,17 +266,20 @@ func _update_compass_and_prompt() -> void:
 	if _player == null:
 		return
 
-	# Interaction prompt
+	# Interaction prompt across any vehicle in group & Tuntun
 	var cfg := _get_settings_manager()
 	var show_assist: bool = true if cfg == null else bool(cfg.get_value("interaction_assist", true))
 	if _interact_prompt != null:
 		var prompt_text := ""
-		if _motorcycle != null and _motorcycle.is_occupied:
-			prompt_text = "[F] Exit Motorcycle"
-		elif _motorcycle != null and _motorcycle.can_enter(_player):
-			prompt_text = "[F] Ride DesiMotorcycle"
-		elif _tuntun_nearby:
-			prompt_text = "[F] Talk to Tuntun"
+		var active_veh := _find_occupied_vehicle()
+		if active_veh != null:
+			prompt_text = "[F] Exit %s" % active_veh.name
+		else:
+			var nearby_veh := _find_nearby_vehicle()
+			if nearby_veh != null:
+				prompt_text = "[F] Drive %s" % nearby_veh.name
+			elif _tuntun_nearby:
+				prompt_text = "[F] Talk to Tuntun"
 		_interact_prompt.visible = show_assist and not prompt_text.is_empty()
 		_interact_prompt.text = prompt_text
 
@@ -373,6 +383,7 @@ func load_district(district_id: StringName) -> bool:
 			_tuntun.global_position = spawn_pos + Vector3(-2.5, 0.1, -2.5)
 		if _motorcycle != null:
 			_motorcycle.global_position = spawn_pos + Vector3(3.5, 0.3, 2.0)
+		_spawn_district_extra_vehicle(district_id, spawn_pos)
 		if _ped_manager != null:
 			_ped_manager.spawn_capped_citizens(_district_container, spawn_pos + Vector3(0.0, 0.0, -8.0), 4)
 		_spawn_district_enemies(spawn_pos)
@@ -431,6 +442,63 @@ func _spawn_district_enemies(spawn_pos: Vector3) -> void:
 			)
 
 
+func _spawn_boss_enemy(spawn_pos: Vector3) -> void:
+	if _enemy_container == null:
+		return
+	var boss_scene := load("res://scenes/enemies/EnemyBossKaalNet.tscn") as PackedScene
+	if boss_scene == null:
+		return
+	var boss := boss_scene.instantiate() as EnemyAI
+	if boss != null:
+		_enemy_container.add_child(boss)
+		boss.global_position = spawn_pos + Vector3(0.0, 0.3, -12.0)
+		boss.defeated.connect(func(_e: EnemyAI) -> void:
+			set_mohalla_trust(mohalla_trust + 35.0)
+			if _mission_manager != null:
+				_mission_manager.register_enemy_defeated(true)
+		)
+		show_toast("WARNING: Kaal-Net Boss Arrived!", 3.2)
+
+
+func _spawn_district_extra_vehicle(district_id: StringName, spawn_pos: Vector3) -> void:
+	if _extra_vehicle != null and is_instance_valid(_extra_vehicle):
+		_extra_vehicle.queue_free()
+		_extra_vehicle = null
+	var scene_path := "res://scenes/vehicles/DesiCompactCar.tscn"
+	if district_id in [&"noida", &"industrial"]:
+		scene_path = "res://scenes/vehicles/DesiSUV.tscn"
+	var packed := load(scene_path) as PackedScene
+	if packed == null:
+		return
+	var veh := packed.instantiate() as VehicleController
+	if veh != null:
+		add_child(veh)
+		veh.global_position = spawn_pos + Vector3(-6.0, 0.35, 3.0)
+		veh.speed_changed.connect(func(kmh: float) -> void:
+			if _speed_label != null and veh.is_occupied:
+				_speed_label.text = "%.0f km/h" % kmh
+		)
+		_extra_vehicle = veh
+
+
+func _find_occupied_vehicle() -> VehicleController:
+	if not is_inside_tree():
+		return null
+	for node in get_tree().get_nodes_in_group(&"vehicles"):
+		if node is VehicleController and (node as VehicleController).is_occupied:
+			return node as VehicleController
+	return null
+
+
+func _find_nearby_vehicle() -> VehicleController:
+	if _player == null or not is_inside_tree():
+		return null
+	for node in get_tree().get_nodes_in_group(&"vehicles"):
+		if node is VehicleController and (node as VehicleController).can_enter(_player):
+			return node as VehicleController
+	return null
+
+
 func _build_district_switch_buttons() -> void:
 	var reg := _get_registry()
 	if _district_switch_row == null or reg == null:
@@ -479,11 +547,13 @@ func _on_dor_cooldown_updated(remaining: float, total: float) -> void:
 
 
 func _perform_interact() -> void:
-	if _motorcycle != null and _motorcycle.is_occupied:
-		_motorcycle.exit_vehicle()
+	var occupied := _find_occupied_vehicle()
+	if occupied != null:
+		occupied.exit_vehicle()
 		return
-	if _motorcycle != null and _player != null and _motorcycle.can_enter(_player):
-		_motorcycle.enter_vehicle(_player, _camera)
+	var nearby := _find_nearby_vehicle()
+	if nearby != null and _player != null:
+		nearby.enter_vehicle(_player, _camera)
 		return
 	if _tuntun != null and _tuntun_nearby:
 		_tuntun.trigger_interact()
