@@ -25,6 +25,7 @@ buses/default_bus_layout="res://resources/audio/default_bus_layout.tres"
 
 GameManager="*res://scripts/core/GameManager.gd"
 DistrictRegistry="*res://scripts/core/DistrictRegistry.gd"
+SaveManager="*res://scripts/save_system/SaveManager.gd"
 
 [display]
 
