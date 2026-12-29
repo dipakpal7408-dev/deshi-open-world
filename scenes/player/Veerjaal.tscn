@@ -1,8 +1,10 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/VeerjaalController.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://scripts/player/VeerjaalRigAnimator.gd" id="2_anim"]
 [ext_resource type="Script" path="res://scripts/player/HealthComponent.gd" id="3_hp"]
+[ext_resource type="Script" path="res://scripts/dor_system/DorShaktiComponent.gd" id="4_dor"]
+[ext_resource type="Script" path="res://scripts/dor_system/FlowComboComponent.gd" id="5_flow"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.36
@@ -38,6 +40,33 @@ height = 0.64
 
 [sub_resource type="BoxMesh" id="BoxMesh_scarf"]
 size = Vector3(0.18, 0.65, 0.05)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dor"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dor_glow"]
+albedo_color = Color(1, 0.85, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.05, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="BoxMesh" id="BoxMesh_patang"]
+size = Vector3(1.5, 0.05, 1.5)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_trail"]
+direction = Vector3(0, 0.5, 0)
+spread = 35.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.5
+gravity = Vector3(0, -1, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="SphereMesh" id="SphereMesh_spark"]
+radius = 0.06
+height = 0.12
 
 [node name="Veerjaal" type="CharacterBody3D"]
 collision_layer = 2
@@ -95,6 +124,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0)
 mesh = SubResource("CapsuleMesh_limb")
 surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
 
+[node name="DorOrigin" type="Node3D" parent="BodyRoot/Torso/ArmR"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.52, 0.12)
+
+[node name="PatangGliderMesh" type="MeshInstance3D" parent="BodyRoot/Torso"]
+unique_name_in_owner = true
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 0, 0.95, 0)
+visible = false
+mesh = SubResource("BoxMesh_patang")
+surface_material_override/0 = SubResource("StandardMaterial3D_dor_glow")
+
 [node name="LegL" type="Node3D" parent="BodyRoot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.68, 0)
 
@@ -111,6 +151,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
 mesh = SubResource("CapsuleMesh_limb")
 surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
 
+[node name="DorLineMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+top_level = true
+visible = false
+mesh = SubResource("CylinderMesh_dor")
+surface_material_override/0 = SubResource("StandardMaterial3D_dor_glow")
+
+[node name="GoldenTrailParticles" type="GPUParticles3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+emitting = false
+amount = 16
+lifetime = 0.6
+process_material = SubResource("ParticleProcessMaterial_trail")
+draw_pass_1 = SubResource("SphereMesh_spark")
+
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 
 [node name="AnimationTree" type="AnimationTree" parent="."]
@@ -126,3 +182,11 @@ scarf_tail_path = NodePath("../BodyRoot/Torso/GamchhaScarfPivot")
 [node name="HealthComponent" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3_hp")
+
+[node name="DorShaktiComponent" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_dor")
+
+[node name="FlowComboComponent" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_flow")

@@ -122,15 +122,24 @@ surface_material_override/0 = SubResource("StandardMaterial3D_terracotta")
 [node name="Col" type="CollisionShape3D" parent="JumpStep"]
 shape = SubResource("BoxShape3D_step")
 
-[node name="DorAnchorPylonA" type="MeshInstance3D" parent="."]
+[node name="DorAnchorPylonA" type="MeshInstance3D" parent="." groups=["dor_attachable"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 5, 4)
 mesh = SubResource("CylinderMesh_dor_pylon")
 surface_material_override/0 = SubResource("StandardMaterial3D_saffron")
 
-[node name="DorAnchorPylonB" type="MeshInstance3D" parent="."]
+[node name="DorAnchorPointA" type="Marker3D" parent="DorAnchorPylonA" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.8, 0)
+
+[node name="DorAnchorPylonB" type="MeshInstance3D" parent="." groups=["dor_attachable"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 5, 4)
 mesh = SubResource("CylinderMesh_dor_pylon")
 surface_material_override/0 = SubResource("StandardMaterial3D_saffron")
+
+[node name="DorAnchorPointB" type="Marker3D" parent="DorAnchorPylonB" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.8, 0)
+
+[node name="DorAnchorPointC" type="Marker3D" parent="." groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.5, -10)
 
 [node name="Veerjaal" parent="." instance=ExtResource("3_veerjaal")]
 unique_name_in_owner = true
@@ -165,9 +174,21 @@ text = "TestGround — Uttar Pradesh"
 
 [node name="HealthBar" type="ProgressBar" parent="HUD/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 26)
+custom_minimum_size = Vector2(140, 26)
 layout_mode = 2
 value = 100.0
+
+[node name="FlowBar" type="ProgressBar" parent="HUD/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 26)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+
+[node name="DorStatusLabel" type="Label" parent="HUD/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Dor: Ready"
 
 [node name="TestDamageButton" type="Button" parent="HUD/TopBar"]
 unique_name_in_owner = true
