@@ -39,6 +39,7 @@ jobs:
           /tmp/godot/godot --headless --path . --script res://tests/phase7_vehicles_police_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase8_ui_settings_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase9_atmosphere_audio_districts_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase10_expansion_qa_test.gd
 
       - name: Export Windows Desktop build
         run: |

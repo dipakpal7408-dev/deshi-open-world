@@ -50,6 +50,45 @@ const MISSIONS: Array[Dictionary] = [
 	},
 ]
 
+const SIDE_MISSIONS: Array[Dictionary] = [
+	{
+		"id": &"side_01_kite_chase",
+		"title": "Rooftop Kite Chase",
+		"district": &"varanasi",
+		"objective_text": "Catch runaway kites over the rooftops!",
+		"type": &"collect_kites",
+		"target_count": 3,
+		"reward_trust": 15.0,
+	},
+	{
+		"id": &"side_02_diya_night",
+		"title": "Evening Diya Festival",
+		"district": &"varanasi",
+		"objective_text": "Switch atmosphere to Evening Diya Festival (non-combat).",
+		"type": &"signature_event",
+		"target_count": 1,
+		"reward_trust": 15.0,
+	},
+	{
+		"id": &"side_03_industrial_sweep",
+		"title": "Industrial Depot Check",
+		"district": &"industrial",
+		"objective_text": "Clear threats near the Industrial warehouses (0/2)",
+		"type": &"defeat_enemies",
+		"target_count": 2,
+		"reward_trust": 20.0,
+	},
+	{
+		"id": &"side_04_residential_patrol",
+		"title": "Community Park Patrol",
+		"district": &"residential",
+		"objective_text": "Collect kites around the Residential park (safe zone).",
+		"type": &"collect_kites",
+		"target_count": 2,
+		"reward_trust": 15.0,
+	},
+]
+
 var active_mission_id: StringName = &""
 var completed_missions: Array[StringName] = []
 var current_progress: int = 0
@@ -106,7 +145,25 @@ func get_mission_dict(mission_id: StringName) -> Dictionary:
 	for m in MISSIONS:
 		if m["id"] == mission_id:
 			return m
+	for m in SIDE_MISSIONS:
+		if m["id"] == mission_id:
+			return m
 	return {}
+
+
+func start_side_mission(side_id: StringName) -> bool:
+	for m in SIDE_MISSIONS:
+		if m["id"] == side_id:
+			active_mission_id = side_id
+			current_progress = 0
+			mission_started.emit(m)
+			objective_updated.emit(side_id, m["objective_text"])
+			return true
+	return false
+
+
+func get_all_mission_count() -> int:
+	return MISSIONS.size() + SIDE_MISSIONS.size()
 
 
 func to_save_array() -> Array[String]:

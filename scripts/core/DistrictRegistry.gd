@@ -43,8 +43,8 @@ const DISTRICTS: Dictionary = {
 		"scene_path": "res://scenes/world/districts/IndustrialDistrict.tscn",
 		"approx_size_m": Vector2(450.0, 450.0),
 		"mood": "Factories, warehouses, service roads and fictional hideouts",
-		"phase_target": "Phase 10 (Expansion Slot)",
-		"unlocked": false,
+		"phase_target": "Phase 10 (Expansion)",
+		"unlocked": true,
 	},
 	&"residential": {
 		"id": &"residential",
@@ -53,8 +53,8 @@ const DISTRICTS: Dictionary = {
 		"scene_path": "res://scenes/world/districts/ResidentialDistrict.tscn",
 		"approx_size_m": Vector2(450.0, 450.0),
 		"mood": "Homes, parks, local shops and non-combat school zones",
-		"phase_target": "Phase 10 (Expansion Slot)",
-		"unlocked": false,
+		"phase_target": "Phase 10 (Expansion)",
+		"unlocked": true,
 	},
 }
 

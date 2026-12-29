@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/DistrictBase.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://scenes/world/RunawayKite.tscn" id="2_kite"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_res"]
 sky_top_color = Color(0.22, 0.44, 0.72, 1)
@@ -15,25 +16,51 @@ sky = SubResource("Sky_res")
 ambient_light_source = 2
 ambient_light_color = Color(0.92, 0.88, 0.8, 1)
 ambient_light_energy = 0.52
+fog_enabled = true
+fog_light_color = Color(0.85, 0.80, 0.72, 1)
+fog_density = 0.0028
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_res"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
-size = Vector3(160, 1.0, 160)
+size = Vector3(200, 1.0, 200)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(160, 1.0, 160)
+size = Vector3(200, 1.0, 200)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_road"]
+albedo_color = Color(0.32, 0.30, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_park"]
+size = Vector3(28, 0.2, 28)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grass"]
+albedo_color = Color(0.26, 0.56, 0.28, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_home"]
-size = Vector3(12, 7, 12)
+size = Vector3(12, 7.5, 12)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_home"]
-size = Vector3(12, 7, 12)
+size = Vector3(12, 7.5, 12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pastel_cream"]
+albedo_color = Color(0.90, 0.82, 0.68, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pastel_blue"]
+albedo_color = Color(0.58, 0.74, 0.84, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shop"]
+albedo_color = Color(0.84, 0.52, 0.28, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tank"]
+top_radius = 2.6
+bottom_radius = 2.6
+height = 14.0
 
 [node name="ResidentialDistrict" type="Node3D"]
 script = ExtResource("1_base")
 district_id = &"residential"
-district_display_name = "Residential District (Expansion Slot)"
+district_display_name = "Residential District"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_res")
@@ -43,7 +70,7 @@ transform = Transform3D(0.866025, -0.321394, 0.383022, 0, 0.766044, 0.642788, -0
 shadow_enabled = true
 
 [node name="PlayerSpawn" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 18)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 22)
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 navigation_mesh = SubResource("NavigationMesh_res")
@@ -53,21 +80,72 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="NeighborhoodGround"]
 mesh = SubResource("BoxMesh_ground")
+surface_material_override/0 = SubResource("StandardMaterial3D_road")
 
 [node name="Col" type="CollisionShape3D" parent="NeighborhoodGround"]
 shape = SubResource("BoxShape3D_ground")
 
+[node name="CentralCommunityPark" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, -6)
+mesh = SubResource("BoxMesh_park")
+surface_material_override/0 = SubResource("StandardMaterial3D_grass")
+
 [node name="CommunityHomeA" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 3.5, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 3.75, -10)
 
 [node name="Mesh" type="MeshInstance3D" parent="CommunityHomeA"]
 mesh = SubResource("BoxMesh_home")
+surface_material_override/0 = SubResource("StandardMaterial3D_pastel_cream")
 
 [node name="Col" type="CollisionShape3D" parent="CommunityHomeA"]
 shape = SubResource("BoxShape3D_home")
 
 [node name="AnchorA" type="Marker3D" parent="CommunityHomeA" groups=["dor_attachable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 5, 0)
 
-[node name="AnchorB" type="Marker3D" parent="." groups=["dor_attachable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 8.5, -10)
+[node name="CommunityHomeB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 3.75, -10)
+
+[node name="Mesh" type="MeshInstance3D" parent="CommunityHomeB"]
+mesh = SubResource("BoxMesh_home")
+surface_material_override/0 = SubResource("StandardMaterial3D_pastel_blue")
+
+[node name="Col" type="CollisionShape3D" parent="CommunityHomeB"]
+shape = SubResource("BoxShape3D_home")
+
+[node name="AnchorB" type="Marker3D" parent="CommunityHomeB" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 5, 0)
+
+[node name="LocalShopBlock" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 3.75, 14)
+
+[node name="Mesh" type="MeshInstance3D" parent="LocalShopBlock"]
+mesh = SubResource("BoxMesh_home")
+surface_material_override/0 = SubResource("StandardMaterial3D_shop")
+
+[node name="Col" type="CollisionShape3D" parent="LocalShopBlock"]
+shape = SubResource("BoxShape3D_home")
+
+[node name="CommunityWaterTower" type="MeshInstance3D" parent="." groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, -30)
+mesh = SubResource("CylinderMesh_tank")
+surface_material_override/0 = SubResource("StandardMaterial3D_pastel_cream")
+
+[node name="ParkLamp1" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4.5, 2)
+light_color = Color(1, 0.85, 0.48, 1)
+omni_range = 16.0
+
+[node name="ParkLamp2" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4.5, 2)
+light_color = Color(1, 0.85, 0.48, 1)
+omni_range = 16.0
+
+[node name="RunawayKite1" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -6)
+
+[node name="RunawayKite2" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 10.5, -10)
+
+[node name="RunawayKite3" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 10.5, -10)

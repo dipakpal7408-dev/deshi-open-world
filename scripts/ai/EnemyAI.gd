@@ -9,6 +9,7 @@ enum State { IDLE, PATROL, DETECT, CHASE, ATTACK, TAKE_DAMAGE, RECOVER, RETREAT,
 signal defeated(enemy: EnemyAI)
 
 @export var enemy_type: EnemyType = EnemyType.BRAWLER
+@export var is_boss: bool = false
 @export var max_health: float = 65.0
 @export var move_speed: float = 4.2
 @export var detect_range: float = 16.0

@@ -6,6 +6,7 @@ extends CharacterBody3D
 enum State { IDLE, FOLLOW, CATCH_UP, ALERT_BARK }
 
 signal barked(danger_position: Vector3)
+signal collectible_spotted(collectible_position: Vector3)
 
 @export var follow_distance: float = 2.6
 @export var catch_up_distance: float = 8.5
@@ -13,11 +14,13 @@ signal barked(danger_position: Vector3)
 @export var walk_speed: float = 5.2
 @export var run_speed: float = 10.2
 @export var danger_detect_radius: float = 12.0
+@export var collectible_detect_radius: float = 22.0
 @export var gravity: float = 24.0
 
 var state: State = State.IDLE
 var _player: Node3D = null
 var _bark_cooldown: float = 0.0
+var _hint_cooldown: float = 0.0
 var _stuck_timer: float = 0.0
 var _last_pos: Vector3 = Vector3.ZERO
 
@@ -37,6 +40,8 @@ func _physics_process(delta: float) -> void:
 
 	if _bark_cooldown > 0.0:
 		_bark_cooldown = maxf(0.0, _bark_cooldown - delta)
+	if _hint_cooldown > 0.0:
+		_hint_cooldown = maxf(0.0, _hint_cooldown - delta)
 
 	if _player == null or not is_instance_valid(_player):
 		_find_player()
@@ -65,6 +70,13 @@ func _physics_process(delta: float) -> void:
 		state = State.FOLLOW
 	else:
 		state = State.IDLE
+
+	# Spot nearby uncollected RunawayKite collectibles (V2 Section 2)
+	if _hint_cooldown <= 0.0:
+		var kite := find_nearest_collectible()
+		if kite != null:
+			_hint_cooldown = 8.0
+			collectible_spotted.emit(kite.global_position)
 
 	match state:
 		State.IDLE, State.ALERT_BARK:
@@ -114,3 +126,20 @@ func _find_nearby_enemy() -> Node3D:
 			if global_position.distance_to((node as Node3D).global_position) <= danger_detect_radius:
 				return node as Node3D
 	return null
+
+
+func find_nearest_collectible() -> Node3D:
+	if not is_inside_tree():
+		return null
+	var nearest: Node3D = null
+	var best_dist := collectible_detect_radius
+	for node in get_tree().get_nodes_in_group(&"patang_collectible"):
+		if not (node is Node3D):
+			continue
+		if "is_collected" in node and bool(node.get("is_collected")):
+			continue
+		var d := global_position.distance_to((node as Node3D).global_position)
+		if d <= best_dist:
+			best_dist = d
+			nearest = node as Node3D
+	return nearest

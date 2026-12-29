@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/DistrictBase.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://scenes/world/RunawayKite.tscn" id="2_kite"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ind"]
 sky_top_color = Color(0.24, 0.28, 0.38, 1)
@@ -14,15 +15,21 @@ background_mode = 2
 sky = SubResource("Sky_ind")
 ambient_light_source = 2
 ambient_light_color = Color(0.75, 0.68, 0.6, 1)
-ambient_light_energy = 0.45
+ambient_light_energy = 0.48
+fog_enabled = true
+fog_light_color = Color(0.6, 0.52, 0.44, 1)
+fog_density = 0.004
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_ind"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
-size = Vector3(160, 1.0, 160)
+size = Vector3(200, 1.0, 200)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(160, 1.0, 160)
+size = Vector3(200, 1.0, 200)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_concrete"]
+albedo_color = Color(0.28, 0.28, 0.30, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_warehouse"]
 size = Vector3(24, 10, 16)
@@ -30,10 +37,31 @@ size = Vector3(24, 10, 16)
 [sub_resource type="BoxShape3D" id="BoxShape3D_warehouse"]
 size = Vector3(24, 10, 16)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal"]
+albedo_color = Color(0.46, 0.38, 0.34, 1)
+metallic = 0.35
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_stack"]
+top_radius = 1.1
+bottom_radius = 1.5
+height = 22.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hazard"]
+albedo_color = Color(0.92, 0.54, 0.14, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+size = Vector3(4, 3, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crate"]
+size = Vector3(4, 3, 4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crate"]
+albedo_color = Color(0.24, 0.44, 0.54, 1)
+
 [node name="IndustrialDistrict" type="Node3D"]
 script = ExtResource("1_base")
 district_id = &"industrial"
-district_display_name = "Industrial District (Expansion Slot)"
+district_display_name = "Industrial District"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_ind")
@@ -53,21 +81,72 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="YardGround"]
 mesh = SubResource("BoxMesh_ground")
+surface_material_override/0 = SubResource("StandardMaterial3D_concrete")
 
 [node name="Col" type="CollisionShape3D" parent="YardGround"]
 shape = SubResource("BoxShape3D_ground")
 
 [node name="WarehouseA" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5, -14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 5, -14)
 
 [node name="Mesh" type="MeshInstance3D" parent="WarehouseA"]
 mesh = SubResource("BoxMesh_warehouse")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")
 
 [node name="Col" type="CollisionShape3D" parent="WarehouseA"]
 shape = SubResource("BoxShape3D_warehouse")
 
-[node name="AnchorA" type="Marker3D" parent="WarehouseA" groups=["dor_attachable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 6, 0)
+[node name="CraneAnchorA" type="Marker3D" parent="WarehouseA" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 7, 0)
 
-[node name="AnchorB" type="Marker3D" parent="." groups=["dor_attachable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 11, -14)
+[node name="WarehouseB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 5, -14)
+
+[node name="Mesh" type="MeshInstance3D" parent="WarehouseB"]
+mesh = SubResource("BoxMesh_warehouse")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")
+
+[node name="Col" type="CollisionShape3D" parent="WarehouseB"]
+shape = SubResource("BoxShape3D_warehouse")
+
+[node name="CraneAnchorB" type="Marker3D" parent="WarehouseB" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 7, 0)
+
+[node name="SmokestackWest" type="MeshInstance3D" parent="." groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 11, -30)
+mesh = SubResource("CylinderMesh_stack")
+surface_material_override/0 = SubResource("StandardMaterial3D_hazard")
+
+[node name="SmokestackEast" type="MeshInstance3D" parent="." groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 11, -30)
+mesh = SubResource("CylinderMesh_stack")
+surface_material_override/0 = SubResource("StandardMaterial3D_hazard")
+
+[node name="CargoCrate1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.5, -2)
+
+[node name="Mesh" type="MeshInstance3D" parent="CargoCrate1"]
+mesh = SubResource("BoxMesh_crate")
+surface_material_override/0 = SubResource("StandardMaterial3D_crate")
+
+[node name="Col" type="CollisionShape3D" parent="CargoCrate1"]
+shape = SubResource("BoxShape3D_crate")
+
+[node name="DepotLamp1" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 6, 4)
+light_color = Color(1, 0.78, 0.35, 1)
+omni_range = 18.0
+
+[node name="DepotLamp2" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 6, 4)
+light_color = Color(1, 0.78, 0.35, 1)
+omni_range = 18.0
+
+[node name="RunawayKite1" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.5, -14)
+
+[node name="RunawayKite2" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 13.0, -14)
+
+[node name="RunawayKite3" parent="." instance=ExtResource("2_kite")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 13.0, -14)
