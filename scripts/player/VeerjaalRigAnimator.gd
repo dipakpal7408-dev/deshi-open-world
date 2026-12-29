@@ -25,6 +25,11 @@ var _blink_timer: float = 2.8
 var _blink_phase: float = 0.0
 var _gaze_timer: float = 1.6
 var _target_head_yaw: float = 0.0
+var _wind_strength: float = 0.35
+
+
+func set_wind_strength(strength: float) -> void:
+	_wind_strength = clampf(strength, 0.0, 1.5)
 
 
 func _ready() -> void:
@@ -101,13 +106,13 @@ func _animate_blink(delta: float) -> void:
 func _animate_scarf(horizontal_speed: float, is_on_floor: bool, delta: float) -> void:
 	if _scarf_tail == null:
 		return
-	_scarf_time += delta * (3.2 + horizontal_speed * 0.95)
-	var wind_pitch := deg_to_rad(18.0 + clampf(horizontal_speed * 5.2, 0.0, 52.0))
+	_scarf_time += delta * (3.2 + horizontal_speed * 0.95 + _wind_strength * 2.4)
+	var wind_pitch := deg_to_rad(18.0 + _wind_strength * 14.0 + clampf(horizontal_speed * 5.2, 0.0, 52.0))
 	if not is_on_floor:
 		wind_pitch += deg_to_rad(16.0)
-	var flutter := sin(_scarf_time) * deg_to_rad(6.0 + horizontal_speed * 0.85)
+	var flutter := sin(_scarf_time) * deg_to_rad(6.0 + _wind_strength * 5.0 + horizontal_speed * 0.85)
 	_scarf_tail.rotation.x = lerpf(_scarf_tail.rotation.x, wind_pitch + flutter, clampf(11.0 * delta, 0.0, 1.0))
-	_scarf_tail.rotation.z = cos(_scarf_time * 0.72) * deg_to_rad(5.5)
+	_scarf_tail.rotation.z = cos(_scarf_time * 0.72) * deg_to_rad(5.5 + _wind_strength * 4.5)
 
 
 func _animate_face_and_hands(horizontal_speed: float, is_on_floor: bool, delta: float, is_crouching: bool = false) -> void:

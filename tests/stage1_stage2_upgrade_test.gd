@@ -152,6 +152,12 @@ func _run_tests() -> void:
 
 	var player := w.get_node_or_null("%Veerjaal") as VeerjaalController
 	_assert(player != null and player.has_method(&"get_touch_move_vector"), "Veerjaal exposes get_touch_move_vector for Android driving")
+	_assert(player != null and player.get_node_or_null("HeroRimLight") is OmniLight3D, "Veerjaal has HeroRimLight")
+	_assert(player != null and player.get_node_or_null("FootDustParticles") is GPUParticles3D, "Veerjaal has FootDustParticles")
+	var bike := w.get_node_or_null("%DesiMotorcycle") as VehicleController
+	_assert(bike != null and bike.get_node_or_null("TireSprayParticles") is GPUParticles3D, "Vehicle has TireSprayParticles")
+	_assert(atmos != null and AtmosphereController.MOOD_PRESETS.size() == 5, "AtmosphereController has 5 day/night moods including Sunrise")
+	_assert(atmos != null and atmos.get_node_or_null("RainSplashParticles") is GPUParticles3D, "AtmosphereController has RainSplashParticles")
 	var perf := w.get_node_or_null("PerformanceMonitor")
 	_assert(perf != null and perf.has_method(&"get_metrics_snapshot"), "PerformanceMonitor exposes get_metrics_snapshot")
 	w.queue_free()

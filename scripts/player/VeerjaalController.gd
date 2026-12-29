@@ -45,11 +45,14 @@ var is_crouching: bool = false
 var _touch_move_vector: Vector2 = Vector2.ZERO
 var _touch_sprint: bool = false
 var _touch_glide: bool = false
+var _dust_particles: GPUParticles3D = null
+var _hero_rim_light: OmniLight3D = null
 
 
 func _ready() -> void:
 	add_to_group(&"player")
 	_spawn_position = global_position
+	_build_hero_vfx()
 	if not camera_path.is_empty():
 		_camera = get_node_or_null(camera_path) as ThirdPersonCamera
 	if health != null:
@@ -68,6 +71,57 @@ func _ready() -> void:
 		_patang_mesh.visible = false
 	if _golden_trail != null:
 		_golden_trail.emitting = false
+
+
+func _build_hero_vfx() -> void:
+	# Saffron/golden silhouette rim light (shadowless, short-range, mobile-friendly)
+	_hero_rim_light = OmniLight3D.new()
+	_hero_rim_light.name = "HeroRimLight"
+	_hero_rim_light.position = Vector3(-0.75, 1.65, -0.65)
+	_hero_rim_light.light_color = Color(1.0, 0.76, 0.34, 1.0)
+	_hero_rim_light.light_energy = 0.45
+	_hero_rim_light.omni_range = 3.2
+	_hero_rim_light.shadow_enabled = false
+	add_child(_hero_rim_light)
+
+	# Reused low-poly footstep / jump / landing dust puff emitter
+	_dust_particles = GPUParticles3D.new()
+	_dust_particles.name = "FootDustParticles"
+	_dust_particles.position = Vector3(0.0, 0.08, 0.0)
+	_dust_particles.amount = 8
+	_dust_particles.lifetime = 0.45
+	_dust_particles.one_shot = true
+	_dust_particles.explosiveness = 0.85
+	_dust_particles.emitting = false
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0.0, 0.6, 0.0)
+	pm.spread = 65.0
+	pm.initial_velocity_min = 0.9
+	pm.initial_velocity_max = 2.2
+	pm.gravity = Vector3(0.0, -2.5, 0.0)
+	_dust_particles.process_material = pm
+	var puff := SphereMesh.new()
+	puff.radius = 0.09
+	puff.height = 0.16
+	puff.radial_segments = 6
+	puff.rings = 3
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.84, 0.74, 0.56, 0.55)
+	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.material = pmat
+	_dust_particles.draw_pass_1 = puff
+	add_child(_dust_particles)
+
+
+func emit_foot_dust() -> void:
+	if _dust_particles != null:
+		_dust_particles.restart()
+
+
+func set_wind_strength(strength: float) -> void:
+	if _animator != null:
+		_animator.set_wind_strength(strength)
 
 
 func set_camera_rig(cam: ThirdPersonCamera) -> void:
@@ -217,6 +271,7 @@ func _physics_process(delta: float) -> void:
 		if not _was_on_floor:
 			if _animator != null:
 				_animator.trigger_land()
+			emit_foot_dust()
 			var am_l := get_node_or_null("/root/AudioManager")
 			if am_l != null:
 				am_l.play_sfx(&"land")
@@ -245,6 +300,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 		_coyote_timer = 0.0
 		_jump_buffer_timer = 0.0
+		emit_foot_dust()
 		var am_j := get_node_or_null("/root/AudioManager")
 		if am_j != null:
 			am_j.play_sfx(&"jump")
@@ -285,6 +341,9 @@ func _set_gliding(active: bool) -> void:
 	_is_gliding = active
 	if _patang_mesh != null:
 		_patang_mesh.visible = active
+	if _golden_trail != null:
+		var flow_active := flow != null and flow.combo_count >= 2
+		_golden_trail.emitting = active or flow_active
 
 
 func _face_direction(dir: Vector3, delta: float) -> void:

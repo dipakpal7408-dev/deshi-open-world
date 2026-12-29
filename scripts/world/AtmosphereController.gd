@@ -5,7 +5,7 @@ extends Node3D
 
 signal mood_changed(mood_id: StringName, label: String)
 
-enum Mood { GOLDEN_HOUR = 0, CLEAR_DAY = 1, DUSK_DIYA = 2, MONSOON_NIGHT = 3 }
+enum Mood { GOLDEN_HOUR = 0, CLEAR_DAY = 1, DUSK_DIYA = 2, MONSOON_NIGHT = 3, SUNRISE = 4 }
 
 const MOOD_PRESETS: Array[Dictionary] = [
 	{
@@ -96,16 +96,40 @@ const MOOD_PRESETS: Array[Dictionary] = [
 		"beam_intensity": 0.14,
 		"emission_strength": 2.2,
 	},
+	{
+		"id": &"sunrise",
+		"label": "Dawn Sunrise",
+		"sun_pitch_deg": -12.0,
+		"sun_color": Color(1.0, 0.72, 0.56, 1.0),
+		"sun_energy": 1.12,
+		"sky_top": Color(0.18, 0.28, 0.58, 1.0),
+		"sky_horizon": Color(1.0, 0.62, 0.44, 1.0),
+		"ambient": Color(0.88, 0.68, 0.62, 1.0),
+		"ambient_energy": 0.50,
+		"fog_color": Color(0.94, 0.66, 0.56, 1.0),
+		"fog_density": 0.0046,
+		"rain": false,
+		"embers": true,
+		"diya_boost": 0.9,
+		"night_factor": 0.18,
+		"cloud_density": 0.42,
+		"wetness": 0.24,
+		"beam_color": Color(1.0, 0.74, 0.52, 1.0),
+		"beam_intensity": 0.13,
+		"emission_strength": 0.55,
+	},
 ]
 
 @export var auto_cycle_enabled: bool = false
 @export var cycle_seconds_per_mood: float = 90.0
+@export var transition_speed: float = 1.8
 
 var current_mood_index: int = Mood.GOLDEN_HOUR
 var _target_sun: DirectionalLight3D = null
 var _target_env: WorldEnvironment = null
 var _follow_target: Node3D = null
 var _rain_particles: GPUParticles3D = null
+var _splash_particles: GPUParticles3D = null
 var _ember_particles: GPUParticles3D = null
 var _volumetric_root: Node3D = null
 var _beam_material: ShaderMaterial = null
@@ -113,10 +137,14 @@ var _hdri_sky_mat: ShaderMaterial = null
 var _lightning_timer: float = 3.0
 var _base_sun_energy: float = 1.38
 var _cycle_timer: float = 0.0
+var _target_mood: Dictionary = {}
+var _transition_active: bool = false
+var _wind_strength: float = 0.35
 
 
 func _ready() -> void:
 	_build_rain_particles()
+	_build_splash_particles()
 	_build_ember_particles()
 	_build_volumetric_shafts()
 
@@ -147,6 +175,34 @@ func _build_rain_particles() -> void:
 	drop.material = mat
 	_rain_particles.draw_pass_1 = drop
 	add_child(_rain_particles)
+
+
+func _build_splash_particles() -> void:
+	_splash_particles = GPUParticles3D.new()
+	_splash_particles.name = "RainSplashParticles"
+	_splash_particles.amount = 28
+	_splash_particles.lifetime = 0.35
+	_splash_particles.emitting = false
+
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(14.0, 0.1, 14.0)
+	pm.direction = Vector3(0.0, 1.0, 0.0)
+	pm.spread = 52.0
+	pm.initial_velocity_min = 1.0
+	pm.initial_velocity_max = 2.4
+	pm.gravity = Vector3(0.0, -9.8, 0.0)
+	_splash_particles.process_material = pm
+
+	var ring := BoxMesh.new()
+	ring.size = Vector3(0.18, 0.04, 0.18)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.80, 0.92, 1.0, 0.45)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material = mat
+	_splash_particles.draw_pass_1 = ring
+	add_child(_splash_particles)
 
 
 func _build_ember_particles() -> void:
@@ -242,47 +298,30 @@ func _install_hdri_sky() -> void:
 
 
 func cycle_next_mood() -> int:
-	apply_mood((current_mood_index + 1) % MOOD_PRESETS.size())
+	apply_mood((current_mood_index + 1) % MOOD_PRESETS.size(), false)
 	return current_mood_index
 
 
-func apply_mood(mood_index: int) -> void:
+func apply_mood(mood_index: int, instant: bool = true) -> void:
 	current_mood_index = clampi(mood_index, 0, MOOD_PRESETS.size() - 1)
 	var p: Dictionary = MOOD_PRESETS[current_mood_index]
 	_base_sun_energy = float(p["sun_energy"])
+	_target_mood = p
+	_wind_strength = 1.0 if bool(p["rain"]) else (0.55 if p["id"] == &"dusk_diya" else 0.30)
 
-	if _target_sun != null:
-		_target_sun.rotation.x = deg_to_rad(float(p["sun_pitch_deg"]))
-		_target_sun.light_color = p["sun_color"]
-		_target_sun.light_energy = _base_sun_energy
-
-	if _target_env != null and _target_env.environment != null:
-		var env := _target_env.environment
-		env.ambient_light_color = p["ambient"]
-		env.ambient_light_energy = float(p["ambient_energy"])
-		env.fog_enabled = true
-		env.fog_light_color = p["fog_color"]
-		env.fog_density = float(p["fog_density"])
-		if _hdri_sky_mat != null:
-			_hdri_sky_mat.set_shader_parameter("top_color", p["sky_top"])
-			_hdri_sky_mat.set_shader_parameter("horizon_color", p["sky_horizon"])
-			_hdri_sky_mat.set_shader_parameter("sun_color", p["sun_color"])
-			_hdri_sky_mat.set_shader_parameter("night_factor", float(p["night_factor"]))
-			_hdri_sky_mat.set_shader_parameter("cloud_density", float(p["cloud_density"]))
-			if _target_sun != null:
-				_hdri_sky_mat.set_shader_parameter("sun_dir", _target_sun.global_transform.basis.z.normalized())
+	if instant:
+		_transition_active = false
+		_apply_mood_values(p, 1.0)
+	else:
+		_transition_active = true
 
 	var want_rain := bool(p["rain"])
 	if _rain_particles != null:
 		_rain_particles.emitting = want_rain
+	if _splash_particles != null:
+		_splash_particles.emitting = want_rain
 	if _ember_particles != null:
 		_ember_particles.emitting = bool(p["embers"])
-	if _beam_material != null:
-		_beam_material.set_shader_parameter("beam_color", p["beam_color"])
-		_beam_material.set_shader_parameter("intensity", float(p["beam_intensity"]))
-
-	StylizedMaterialKit.set_world_wetness(float(p["wetness"]), p["sky_horizon"])
-	StylizedMaterialKit.set_night_emission_strength(float(p["emission_strength"]))
 
 	if is_inside_tree():
 		var diya_boost := float(p["diya_boost"])
@@ -298,6 +337,49 @@ func apply_mood(mood_index: int) -> void:
 			audio_mgr.play_optional_ambience(&"city_ambience")
 
 	mood_changed.emit(p["id"], String(p["label"]))
+
+
+func _apply_mood_values(p: Dictionary, weight: float) -> void:
+	var w := clampf(weight, 0.0, 1.0)
+	if _target_sun != null:
+		_target_sun.rotation.x = lerpf(_target_sun.rotation.x, deg_to_rad(float(p["sun_pitch_deg"])), w)
+		_target_sun.light_color = _target_sun.light_color.lerp(p["sun_color"], w)
+		_target_sun.light_energy = lerpf(_target_sun.light_energy, _base_sun_energy, w)
+
+	if _target_env != null and _target_env.environment != null:
+		var env := _target_env.environment
+		env.ambient_light_color = env.ambient_light_color.lerp(p["ambient"], w)
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, float(p["ambient_energy"]), w)
+		env.fog_enabled = true
+		env.fog_light_color = env.fog_light_color.lerp(p["fog_color"], w)
+		env.fog_density = lerpf(env.fog_density, float(p["fog_density"]), w)
+		if _hdri_sky_mat != null:
+			var raw_top: Variant = _hdri_sky_mat.get_shader_parameter("top_color")
+			var raw_hor: Variant = _hdri_sky_mat.get_shader_parameter("horizon_color")
+			var raw_nf: Variant = _hdri_sky_mat.get_shader_parameter("night_factor")
+			var raw_cd: Variant = _hdri_sky_mat.get_shader_parameter("cloud_density")
+			var cur_top: Color = raw_top if raw_top is Color else p["sky_top"]
+			var cur_hor: Color = raw_hor if raw_hor is Color else p["sky_horizon"]
+			var cur_nf: float = float(raw_nf) if (raw_nf is float or raw_nf is int) else float(p["night_factor"])
+			var cur_cd: float = float(raw_cd) if (raw_cd is float or raw_cd is int) else float(p["cloud_density"])
+			_hdri_sky_mat.set_shader_parameter("top_color", cur_top.lerp(p["sky_top"], w))
+			_hdri_sky_mat.set_shader_parameter("horizon_color", cur_hor.lerp(p["sky_horizon"], w))
+			_hdri_sky_mat.set_shader_parameter("sun_color", p["sun_color"])
+			_hdri_sky_mat.set_shader_parameter("night_factor", lerpf(cur_nf, float(p["night_factor"]), w))
+			_hdri_sky_mat.set_shader_parameter("cloud_density", lerpf(cur_cd, float(p["cloud_density"]), w))
+			if _target_sun != null:
+				_hdri_sky_mat.set_shader_parameter("sun_dir", _target_sun.global_transform.basis.z.normalized())
+
+	if _beam_material != null:
+		_beam_material.set_shader_parameter("beam_color", p["beam_color"])
+		_beam_material.set_shader_parameter("intensity", float(p["beam_intensity"]))
+
+	StylizedMaterialKit.set_world_wetness(float(p["wetness"]), p["sky_horizon"])
+	StylizedMaterialKit.set_night_emission_strength(float(p["emission_strength"]))
+
+
+func get_wind_strength() -> float:
+	return _wind_strength
 
 
 func get_current_mood_label() -> String:
@@ -325,6 +407,8 @@ func apply_graphics_quality(settings_mgr: Node) -> void:
 	var refl_on := bool(settings_mgr.get_value("wet_reflections", true))
 	if _rain_particles != null:
 		_rain_particles.amount_ratio = pq
+	if _splash_particles != null:
+		_splash_particles.amount_ratio = pq
 	if _ember_particles != null:
 		_ember_particles.amount_ratio = pq
 	if _volumetric_root != null:
@@ -335,9 +419,16 @@ func apply_graphics_quality(settings_mgr: Node) -> void:
 
 
 func _process(delta: float) -> void:
+	if _transition_active and not _target_mood.is_empty():
+		_apply_mood_values(_target_mood, clampf(delta * transition_speed, 0.0, 1.0))
+		if _target_sun != null and absf(_target_sun.rotation.x - deg_to_rad(float(_target_mood["sun_pitch_deg"]))) < 0.005:
+			_transition_active = false
+
 	if _follow_target != null and is_instance_valid(_follow_target):
 		if _rain_particles != null:
 			_rain_particles.global_position = _follow_target.global_position + Vector3(0.0, 14.0, 0.0)
+		if _splash_particles != null:
+			_splash_particles.global_position = _follow_target.global_position + Vector3(0.0, 0.12, 0.0)
 		if _ember_particles != null:
 			_ember_particles.global_position = _follow_target.global_position + Vector3(0.0, 3.0, 0.0)
 		if _volumetric_root != null:

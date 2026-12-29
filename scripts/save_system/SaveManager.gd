@@ -88,7 +88,7 @@ func validate_save_dict(data: Variant) -> Dictionary:
 	var trust := clampf(float(migrated.get("mohalla_trust", 25.0)), 0.0, 100.0)
 	var hp := clampf(float(migrated.get("player_health", 100.0)), 1.0, 100.0)
 	var kites := maxi(0, int(migrated.get("kites_caught", 0)))
-	var mood_idx := clampi(int(migrated.get("mood_index", 0)), 0, 3)
+	var mood_idx := clampi(int(migrated.get("mood_index", 0)), 0, 4)
 
 	var completed: Array[String] = []
 	var raw_completed: Variant = migrated.get("completed_missions", [])

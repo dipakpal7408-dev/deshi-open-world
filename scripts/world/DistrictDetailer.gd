@@ -101,6 +101,25 @@ static func _add_road_stripes(root: Node3D, z_start: float, count: int, spacing:
 	_add_multimesh(root, "InstancedRoadMarkings", stripe, t_list, _make_pbr_mat(Color(0.92, 0.86, 0.68), 0.0, 0.65), 100.0)
 
 
+static func _add_festive_bunting(root: Node3D, center: Vector3, span: float) -> void:
+	var flag := BoxMesh.new()
+	flag.size = Vector3(0.55, 0.42, 0.04)
+	var saffron_t: Array[Transform3D] = []
+	var gold_t: Array[Transform3D] = []
+	var count := 18
+	for i in range(count):
+		var u := float(i) / float(count - 1)
+		var x := center.x + (u - 0.5) * span
+		var sag := -sin(u * PI) * 1.15
+		var xf := Transform3D(Basis.IDENTITY, Vector3(x, center.y + sag, center.z))
+		if i % 2 == 0:
+			saffron_t.append(xf)
+		else:
+			gold_t.append(xf)
+	_add_multimesh(root, "InstancedBuntingSaffron", flag, saffron_t, _make_pbr_mat(Color(0.98, 0.46, 0.12), 0.0, 0.72), 115.0)
+	_add_multimesh(root, "InstancedBuntingGold", flag, gold_t, _make_pbr_mat(Color(1.0, 0.82, 0.16), 0.0, 0.65), 115.0)
+
+
 static func _enhance_varanasi(root: Node3D) -> void:
 	# 1. GPU-instanced glowing diya rows lining all ghat tiers (respectful non-combat ambiance)
 	var diya_mesh := SphereMesh.new()
@@ -181,6 +200,7 @@ static func _enhance_varanasi(root: Node3D) -> void:
 		Vector3(-20.0, 12.2, -24.0), Vector3(20.0, 14.2, -24.0),
 		Vector3(-36.0, 10.2, -16.0), Vector3(36.0, 11.2, -18.0),
 	])
+	_add_festive_bunting(root, Vector3(0.0, 6.4, 2.0), 34.0)
 
 
 static func _enhance_lucknow(root: Node3D) -> void:
@@ -257,6 +277,7 @@ static func _enhance_lucknow(root: Node3D) -> void:
 		Vector3(-20.0, 0.0, 18.0), Vector3(20.0, 0.0, 18.0),
 		Vector3(-20.0, 0.0, 26.0), Vector3(20.0, 0.0, 26.0),
 	])
+	_add_festive_bunting(root, Vector3(0.0, 7.2, 22.0), 36.0)
 	var lk_trunk := CylinderMesh.new()
 	lk_trunk.top_radius = 0.22
 	lk_trunk.bottom_radius = 0.32

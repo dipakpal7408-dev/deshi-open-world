@@ -4,6 +4,11 @@ All notable changes are tracked per phase and merged into `main`.
 
 ## `1.0.0` (29 December 2026) — Phases 1–11 + Character Rig, AAA Upgrade & Stage 1–2 Hardening
 
+### Stage 2 Deep Visual Polish, Weather Transitions, Hero VFX & Screenshot Fixes (`main`)
+- **Day/Night & Weather Transitions:** Appended `Dawn Sunrise` mood (`index 4`, preserving `0..3` save compatibility) in `AtmosphereController.gd` + `SaveManager.gd`, added smooth sky/sun/fog lerping across mood transitions, safe `ShaderMaterial.get_shader_parameter()` fallback guards, and grounded `RainSplashParticles`.
+- **Hero & Vehicle VFX:** Added shadowless saffron `HeroRimLight`, reused low-poly `FootDustParticles` on jump/land, wind-gust scarf response (`VeerjaalRigAnimator.set_wind_strength()`), `Patang Glide` trail glow, and `TireSprayParticles` (dry dust switching to cool water spray during rain) on `VehicleController.gd`.
+- **Visual Fixes Caught via Live Vulkan Screenshots:** Moved Varanasi `KitePoleA` clear of `PlayerSpawn` to rooftop corner `(5.5, 9.5, -5.5)`, fixed `1280×720` top HUD overflow & `MissionBannerLabel` overlap (`World.tscn` + `WorldManager.gd`), softened sandstone tiling (`1.5×1.5`) in `StylizedMaterialKit.gd`, and added saffron-gold festive bunting across Varanasi & Lucknow (`DistrictDetailer.gd`).
+
 ### BGMI/Free Fire-Style Mobile Controls & HUD Upgrade (`main`)
 - **Procedural Vector Icons & Animations:** Added `HudIconDraw.gd` rendering crisp vector icons on all 9 touch buttons (`JUMP`/`BRAKE`, `RUN`, `CROUCH`, `DOR`, `GLIDE`, `STRIKE`, `DODGE`, `HORN`, `USE`/`ENTER`/`EXIT`), plus normal/hover/pressed translucent `StyleBoxFlat` states and spring press scale tweens.
 - **Touch + Mouse Input & Context Switching:** Updated `TouchControls.gd` to support both touch and mouse on the virtual joystick and unobstructed 360° camera look (UI clicks never hijack camera orbit), dynamic vehicle context switching (`ENTER` near vehicle, `EXIT`/`BRAKE`/`HORN` while driving, dimming combat buttons in vehicles), and full Edit Mode dragging for **both** buttons and the joystick with live `Size` & `Opacity` sliders saved via `SettingsManager`.

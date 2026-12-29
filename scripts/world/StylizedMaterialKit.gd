@@ -114,11 +114,11 @@ static func get_material(kind: StringName) -> Material:
 			var tex_set := _make_brick_pbr(Color(0.84, 0.63, 0.42), Color(0.58, 0.37, 0.22), 16, 0.86)
 			mat.albedo_texture = tex_set["albedo"]
 			mat.normal_enabled = true
-			mat.normal_scale = 0.85
+			mat.normal_scale = 0.55
 			mat.normal_texture = tex_set["normal"]
 			mat.roughness_texture = tex_set["roughness"]
-			mat.roughness = 0.9
-			mat.uv1_scale = Vector3(4, 4, 1)
+			mat.roughness = 0.88
+			mat.uv1_scale = Vector3(1.5, 1.5, 1)
 		&"heritage_stone":
 			var tex_set := _make_brick_pbr(Color(0.93, 0.85, 0.69), Color(0.74, 0.62, 0.44), 32, 0.78)
 			mat.albedo_texture = tex_set["albedo"]

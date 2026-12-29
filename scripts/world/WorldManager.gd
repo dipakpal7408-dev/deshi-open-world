@@ -175,7 +175,8 @@ func _ready() -> void:
 		)
 	if _mood_btn != null and _atmosphere != null:
 		_atmosphere.mood_changed.connect(func(mood_id: StringName, label: String) -> void:
-			_mood_btn.text = label.split(" (")[0]
+			var short_lbl := label.split(" (")[0].replace("Evening Diya Festival", "Diya Fest").replace("Golden Hour", "Golden Hr").replace("Monsoon Night", "Monsoon").replace("Dawn Sunrise", "Sunrise")
+			_mood_btn.text = short_lbl
 			var am := get_node_or_null("/root/AudioManager")
 			if am != null and mood_id == &"dusk_diya":
 				am.play_sfx(&"diya_chime")
@@ -320,6 +321,13 @@ func _process(delta: float) -> void:
 	_check_runaway_kites()
 	_update_compass_and_prompt()
 	_update_motion_blur(delta)
+	if _atmosphere != null:
+		var raining := _atmosphere.is_raining()
+		if _player != null:
+			_player.set_wind_strength(_atmosphere.get_wind_strength())
+		for node in get_tree().get_nodes_in_group(&"vehicles"):
+			if node is VehicleController:
+				(node as VehicleController).set_wet_road_spray(raining)
 
 
 func _update_motion_blur(delta: float) -> void:
@@ -646,7 +654,8 @@ func _build_district_switch_buttons() -> void:
 		if not bool(info.get("unlocked", false)):
 			continue
 		var btn := Button.new()
-		btn.text = String(info["display_name"]).replace("-Inspired District", "")
+		btn.text = String(info["display_name"]).replace("-Inspired District", "").replace(" District", "")
+		btn.add_theme_font_size_override(&"font_size", 12)
 		var did: StringName = info["id"]
 		btn.pressed.connect(func() -> void:
 			_play_ui_click()

@@ -6,17 +6,17 @@
 - **Render Budgets:** < 300 draw calls, < 200k visible triangles
 - **Architecture:** `arm64-v8a`, Mobile renderer (`Forward Mobile`), ETC2/ASTC textures
 
-## Measured Environments (Stage 1 + Stage 2 Post-Optimization)
+## Measured Environments (Stage 2 Final — Live Vulkan Forward Mobile, 1280×720)
 
-| Platform / Device | OS | Renderer | Resolution | Preset | District | Draw Calls | Visible Tris | Static Mem | Sample FPS | Status |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Dev PC (desktop Vulkan, Forward Mobile) | Windows | Vulkan (Forward Mobile) | 1280×720 | Low | Varanasi | **134** / 300 | **24,902** / 200k *(was 318,700)* | 92.0 MB | 22 *(startup 1s window)* | **Within budgets** |
-| Dev PC (desktop Vulkan, Forward Mobile) | Windows | Vulkan (Forward Mobile) | 1280×720 | Medium | Varanasi | **249** / 300 | **65,024** / 200k *(was 716,794)* | 93.0 MB | 22 *(startup 1s window)* | **Within budgets** |
-| Dev PC (desktop Vulkan, Forward Mobile) | Windows | Vulkan (Forward Mobile) | 1280×720 | High | Varanasi | **242** / 300 | **88,206** / 200k *(was 971,804)* | 92.9 MB | 22 *(startup 1s window)* | **Within budgets** |
-| Dev PC (desktop Vulkan, Forward Mobile) | Windows | Vulkan (Forward Mobile) | 1280×720 | Medium | Lucknow | **253** / 300 | **75,376** / 200k *(was 727,146)* | 93.3 MB | **53** *(was 17)* | **Within budgets** |
-| Dev PC (desktop Vulkan, Forward Mobile) | Windows | Vulkan (Forward Mobile) | 1280×720 | Medium | Noida | **223** / 300 | **48,708** / 200k *(was 648,470)* | 93.1 MB | **53** *(was 17)* | **Within budgets** |
-| Mid-range Android Test Device *(TBD)* | Android (API 36 target) | Forward Mobile | TBD | Medium | Varanasi / Lucknow / Noida | TBD | TBD | TBD | **TBD — measure on real hardware** | Pending device test |
-| Low-end Android Test Device *(TBD)* | Android | Forward Mobile | TBD | Low | Varanasi / Industrial / Residential | TBD | TBD | TBD | **TBD — measure on real hardware** | Pending device test |
+| Platform / Device | OS | Renderer | Preset | District / Mood | Draw Calls | Visible Tris | Static Mem | Sample FPS | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Low | Varanasi / Golden Hour | **141** / 300 | **26,784** / 200k | 97.7 MB | **38 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Medium | Varanasi / Golden Hour | **239** / 300 | **70,174** / 200k | 98.1 MB | **30 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Medium | Varanasi / Dawn Sunrise | **262** / 300 | **71,628** / 200k | 98.5 MB | **46 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Medium | Lucknow / Evening Diya | **259** / 300 | **77,492** / 200k | 98.4 MB | **49 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | High | Noida / Monsoon Night | **234** / 300 | **69,688** / 200k | 98.3 MB | **49 FPS** | **Within budgets** |
+| Mid-range Android Test Device *(TBD)* | Android (API 36 target) | Forward Mobile | Medium | Varanasi / Lucknow / Noida | TBD | TBD | TBD | **TBD — measure on real hardware** | Pending device test |
+| Low-end Android Test Device *(TBD)* | Android | Forward Mobile | Low | Varanasi / Industrial / Residential | TBD | TBD | TBD | **TBD — measure on real hardware** | Pending device test |
 
 > **Key Optimization Win:** Default Godot `SphereMesh` (`64×32`, ~4,096 tris) and `CapsuleMesh` primitives were inflating background particles, lamps, hero eyes/pupils, and NPCs to `318k–971k` triangles. Tuning segment counts across `AtmosphereController.gd`, `VehicleController.gd`, `DistrictDetailer.gd`, `Veerjaal.tscn`, `CitizenNPC.tscn`, `Tuntun.tscn`, `EnemyBrawler.tscn`, `EnemyEnforcer.tscn`, and `Sheru.tscn` reduced visible triangles by **9.6×–13.3×** while preserving smooth silhouettes.
 

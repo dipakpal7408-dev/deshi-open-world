@@ -34,6 +34,9 @@ var _front_wheels: Array[Node3D] = []
 var _headlights: Array[SpotLight3D] = []
 var _taillight_mats: Array[StandardMaterial3D] = []
 var _exhaust: GPUParticles3D = null
+var _tire_spray: GPUParticles3D = null
+var _spray_mat: StandardMaterial3D = null
+var _wet_mode: bool = false
 
 
 func _ready() -> void:
@@ -139,6 +142,41 @@ func _attach_lights_and_exhaust() -> void:
 		_exhaust.amount_ratio = clampf(float(sm.get_value("particle_quality", 0.85)), 0.2, 1.0)
 	add_child(_exhaust)
 
+	# Mobile-friendly tire dust / wet-road splash emitter
+	_tire_spray = GPUParticles3D.new()
+	_tire_spray.name = "TireSprayParticles"
+	_tire_spray.position = Vector3(0.0, 0.16, rear_z - 0.15)
+	_tire_spray.amount = 10
+	_tire_spray.lifetime = 0.48
+	_tire_spray.emitting = false
+	var spm := ParticleProcessMaterial.new()
+	spm.direction = Vector3(0.0, 0.35, 1.0)
+	spm.spread = 32.0
+	spm.initial_velocity_min = 1.4
+	spm.initial_velocity_max = 3.2
+	spm.gravity = Vector3(0.0, -4.5, 0.0)
+	_tire_spray.process_material = spm
+	var sdot := SphereMesh.new()
+	sdot.radius = 0.11
+	sdot.height = 0.18
+	sdot.radial_segments = 6
+	sdot.rings = 3
+	_spray_mat = StandardMaterial3D.new()
+	_spray_mat.albedo_color = Color(0.80, 0.72, 0.56, 0.46)
+	_spray_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_spray_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sdot.material = _spray_mat
+	_tire_spray.draw_pass_1 = sdot
+	if sm != null:
+		_tire_spray.amount_ratio = clampf(float(sm.get_value("particle_quality", 0.85)), 0.2, 1.0)
+	add_child(_tire_spray)
+
+
+func set_wet_road_spray(wet: bool) -> void:
+	_wet_mode = wet
+	if _spray_mat != null:
+		_spray_mat.albedo_color = Color(0.72, 0.88, 1.0, 0.52) if wet else Color(0.80, 0.72, 0.56, 0.44)
+
 
 func can_enter(player: Node3D) -> bool:
 	return not is_occupied and _exit_cooldown <= 0.0 and player != null and global_position.distance_to(player.global_position) <= enter_radius
@@ -208,6 +246,8 @@ func exit_vehicle() -> void:
 		spot.light_energy = 0.0
 	if _exhaust != null:
 		_exhaust.emitting = false
+	if _tire_spray != null:
+		_tire_spray.emitting = false
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null:
 		am.stop_engine_sound()
@@ -252,6 +292,10 @@ func apply_drive_input(throttle: float, steer: float, braking: bool, delta: floa
 	# Taillight glow while braking
 	for tm in _taillight_mats:
 		tm.emission_energy_multiplier = 3.2 if (braking or throttle < -0.1) else 0.65
+
+	# Tire dust / wet-road splash emission when moving fast
+	if _tire_spray != null:
+		_tire_spray.emitting = is_occupied and is_on_floor() and absf(_forward_speed) > 4.5
 
 	# Engine RPM pitch modulation
 	var am := get_node_or_null("/root/AudioManager")

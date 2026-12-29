@@ -176,7 +176,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_ochre")
 shape = SubResource("BoxShape3D_house")
 
 [node name="KitePoleA" type="MeshInstance3D" parent="GhatRooftopA" groups=["dor_attachable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 9.5, -5.5)
 mesh = SubResource("CylinderMesh_kite_pole")
 surface_material_override/0 = SubResource("StandardMaterial3D_diya")
 
