@@ -2,7 +2,12 @@
 
 All notable changes are tracked per phase and merged into `main`.
 
-## `1.0.0` (29 December 2026) — Phases 1–11 + Character Rig & AAA Open-World Upgrade
+## `1.0.0` (29 December 2026) — Phases 1–11 + Character Rig, AAA Upgrade & Stage 1–2 Hardening
+
+### Stage 1 & Stage 2 — Compatibility, Data Safety, Optimization & Environment Upgrade (`main`)
+- **Stage 1 Core & Safety:** Added backward-compatible legacy save migration + optional SHA-256 integrity checksum + `.bak` self-healing (never overwriting a valid `.bak` with a corrupt primary) in `SaveManager.gd`, bounded diagnostic logging in `GameManager.gd`, expanded `SettingsManager.gd` graphics presets (`Low`, `Medium`, `High`, `Ultra`) with real shadow distance, view distance, particle quality, volumetric shafts, wet reflections, glow, and occlusion culling controls, Android touch vehicle steering + touch drag HUD Edit Mode, branded `LoadingCinematic` (logo, title, rotating tips, fade transition, Retry/Menu fallback), enhanced `PerformanceMonitor.gd` (avg FPS, min FPS, frame ms, snapshot API), and gated `.github/workflows/build.yml` release overwriting to version tags / explicit manual dispatch.
+- **Stage 2 Environment & Optimization:** Added distance-culled `MultiMeshInstance3D` market awnings/posts, rooftop water tanks, avenue trees, and road lane markings across existing districts in `DistrictDetailer.gd` (no villages added; layouts preserved). Added `PedestrianManager.gd` object pooling, `AtmosphereController.apply_graphics_quality()`, reflection scaling uniforms in `planar_water.gdshader` / `wet_road.gdshader`, and optimized primitive mesh segment counts across particles, lamps, hero eyes/limbs, and NPCs/enemies — reducing live Vulkan visible triangles by **9.6×–13.3×** (`318k–971k` → **`24.9k–88.2k`**, under the 200k mobile budget) with draw calls at **`134–253`** (< 300).
+- **Verification:** Added `tests/stage1_stage2_upgrade_test.gd` (**13** automated test suites passing in CI with zero script errors). Updated `docs/ASSET_LICENSES.csv` (`ASSET-0010`) and `docs/PERFORMANCE_REPORT.md` with measured Vulkan Mobile numbers.
 
 ### AAA Graphics, Audio, Controls, Vehicles & HUD Upgrade (`v1.0.0`)
 - **Shaders & Lighting (`shaders/`):** Added `hdri_sky.gdshader` (starry night/golden hour/clear day/dusk clouds + sun/moon disc), `planar_water.gdshader` (Fresnel sky reflections & dual ripple normals), `wet_road.gdshader` (puddle sheen synced to weather), `volumetric_beam.gdshader` (lightweight additive Fresnel shafts), and `motion_blur.gdshader` (radial speed blur + subtle vignette toggleable via Settings).
