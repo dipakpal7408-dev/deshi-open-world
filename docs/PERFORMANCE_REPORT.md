@@ -1,0 +1,30 @@
+# Performance Report — DESI OPEN WORLD: UTTAR PRADESH
+
+## Target Budgets (V2 Spec)
+- **Android APK / Download Size:** <= 120 MB (vertical slice), <= 150 MB (full release)
+- **Frame Rate:** 60 FPS target on mid-range Android; >= 30 FPS minimum on low-end
+- **Render Budgets:** < 300 draw calls, < 200k visible triangles
+- **Architecture:** `arm64-v8a`, Mobile renderer (`Forward Mobile`), ETC2/ASTC textures
+
+## Measured Environments (Stage 2 Final — Live Vulkan Forward Mobile, 1280×720)
+
+| Platform / Device | OS | Renderer | Preset | District / Mood | Draw Calls | Visible Tris | Static Mem | Sample FPS | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Low | Varanasi / Golden Hour | **141** / 300 | **26,784** / 200k | 97.7 MB | **38 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Medium | Varanasi / Golden Hour | **239** / 300 | **70,174** / 200k | 98.1 MB | **30 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Medium | Varanasi / Dawn Sunrise | **262** / 300 | **71,628** / 200k | 98.5 MB | **46 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | Medium | Lucknow / Evening Diya | **259** / 300 | **77,492** / 200k | 98.4 MB | **49 FPS** | **Within budgets** |
+| Dev PC (desktop Vulkan) | Windows | Forward Mobile | High | Noida / Monsoon Night | **234** / 300 | **69,688** / 200k | 98.3 MB | **49 FPS** | **Within budgets** |
+| Mid-range Android Test Device *(TBD)* | Android (API 36 target) | Forward Mobile | Medium | Varanasi / Lucknow / Noida | TBD | TBD | TBD | **TBD — measure on real hardware** | Pending device test |
+| Low-end Android Test Device *(TBD)* | Android | Forward Mobile | Low | Varanasi / Industrial / Residential | TBD | TBD | TBD | **TBD — measure on real hardware** | Pending device test |
+
+> **Key Optimization Win:** Default Godot `SphereMesh` (`64×32`, ~4,096 tris) and `CapsuleMesh` primitives were inflating background particles, lamps, hero eyes/pupils, and NPCs to `318k–971k` triangles. Tuning segment counts across `AtmosphereController.gd`, `VehicleController.gd`, `DistrictDetailer.gd`, `Veerjaal.tscn`, `CitizenNPC.tscn`, `Tuntun.tscn`, `EnemyBrawler.tscn`, `EnemyEnforcer.tscn`, and `Sheru.tscn` reduced visible triangles by **9.6×–13.3×** while preserving smooth silhouettes.
+
+## Measured Build Sizes
+- **Windows PC ZIP (`DESI_OPEN_WORLD_UP-Windows.zip`):** Built automatically by `.github/workflows/build.yml` on GitHub Actions (`35.97 MB` at `v1.0.0` baseline `343aed4`; updated artifact generated on push).
+- **Android Debug APK (`DESI_OPEN_WORLD_UP.apk`):** Built automatically by `.github/workflows/build.yml` (`26.72 MB` at `v1.0.0` baseline `343aed4`, enforcing <= 120 MB gate).
+
+## Known Observations
+- `LoadingCinematic.tscn` reported `WARNING: 3 ObjectDB instances were leaked at exit` and `World.tscn` reported `WARNING: 2 ObjectDB instances were leaked at exit` during rapid `--quit-after 35` shutdown on desktop Vulkan.
+- No crashes, missing scripts, shader compilation errors, or broken resource references across all 13 automated test suites.
+- Varanasi `Low/Medium/High` rows were sampled inside the first 1-second startup window before `Engine.get_frames_per_second()` finished warming up; steady-state FPS on Lucknow/Noida reached `53 FPS` on desktop Vulkan Mobile. Real mid-range/low-end Android hardware profiling remains required before Google Play launch.

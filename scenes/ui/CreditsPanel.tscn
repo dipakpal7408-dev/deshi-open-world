@@ -1,0 +1,75 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/CreditsPanel.gd" id="1_credits"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.06, 0.08, 0.18, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.718, 0.012, 0.8)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+
+[node name="CreditsPanel" type="PanelContainer"]
+process_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -220.0
+offset_right = 300.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_credits")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.718, 0.012, 1)
+theme_override_font_sizes/font_size = 24
+text = "CREDITS"
+horizontal_alignment = 1
+
+[node name="Body" type="RichTextLabel" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = false
+text = "DESI OPEN WORLD: UTTAR PRADESH
+Protagonist: VEERJAAL (Original Fictional Hero — Dor Shakti)
+
+Districts (Fictionalized Inspiration):
+• Varanasi-Inspired District — Ghats, Rooftops & Diya Festival
+• Lucknow-Inspired District — Heritage Arches & Courtyards
+• Noida-Inspired District — Modern Skyline, Expressways & Flyovers
+
+Engine: Godot 4.8 Stable (GDScript, Mobile Renderer)
+Repository: github.com/dipakpal7408-dev/deshi-open-world
+
+Privacy & Safety:
+Offline-first single-player game. Zero ads, zero paid loot boxes,
+zero personal data collected. All assets tracked in docs/ASSET_LICENSES.csv.
+
+Note: Fictionalized locations, organizations, and characters.
+No government endorsement or official affiliation implied."
+
+[node name="CreditsCloseButton" type="Button" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Close"

@@ -1,0 +1,41 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/missions/TuntunNPC.gd" id="1_tuntun"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_tuntun"]
+radius = 0.3
+height = 1.35
+radial_segments = 14
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tuntun"]
+albedo_color = Color(0.95, 0.52, 0.16, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+radius = 0.18
+height = 0.36
+radial_segments = 14
+rings = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_marker"]
+radius = 0.16
+height = 0.32
+radial_segments = 10
+rings = 6
+
+[node name="Tuntun" type="Node3D"]
+script = ExtResource("1_tuntun")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+mesh = SubResource("CapsuleMesh_tuntun")
+surface_material_override/0 = SubResource("StandardMaterial3D_tuntun")
+
+[node name="HeadMesh" type="MeshInstance3D" parent="BodyMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+mesh = SubResource("SphereMesh_head")
+
+[node name="MissionMarker" type="MeshInstance3D" parent="BodyMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("SphereMesh_marker")
+surface_material_override/0 = SubResource("StandardMaterial3D_tuntun")

@@ -8,17 +8,19 @@
 - **Full Description (Draft):**
   Step into **DESI OPEN WORLD: UTTAR PRADESH** as **VEERJAAL**, an original hero armed with **Dor Shakti** — a glowing kite-string of energy for rooftop grappling, swinging, and **Patang Glide**.
 
-  Explore fictionalized districts inspired by **Varanasi**, **Lucknow**, and **Noida**:
+  Explore fictionalized districts inspired by **Varanasi**, **Lucknow**, **Noida**, plus **Industrial** and **Residential** zones:
   - **Varanasi-Inspired:** Swing over the ghats, chase runaway kites across rooftops, and protect the evening diya festival.
   - **Lucknow-Inspired:** Traverse heritage arches, courtyards, and bustling chowk squares.
   - **Noida-Inspired:** Glide between modern skyline towers, broad expressways, and flyovers.
+  - **Industrial & Residential:** Warehouses, depots, parks, local shops, and community streets.
 
   **Key Features:**
   - Smooth rooftop traversal, Flow Combo meter, and golden dor trails
   - Mohalla Trust system: every rescue lights up lanes and brings neighborhoods to life
-  - Sheru companion, story missions, fictional vehicles, and boss encounters
+  - Sheru companion (spots runaway kites & nearby danger), 3 fictional vehicles (Motorcycle, Compact Car, SUV), 4 story/boss missions + 4 side missions
+  - Dynamic Day/Night & Monsoon Weather moods (Golden Hour, Clear Day, Evening Diya Festival, Monsoon Night)
   - Offline-first single-player gameplay — no forced ads, no paid loot boxes, no energy timers
-  - Customizable touch controls, gamepad support, and accessibility options
+  - Full 6-tab Settings Center, customizable touch controls (scale/opacity/left-handed), gamepad support, key remapping, and accessibility options
 
 ## 2. Pre-Launch Trademark & Brand Check (Required)
 - Search exact and phonetic marks on **IP India** (`https://tmrsearch.ipindia.gov.in/tmrpublicsearch/`), Google Play, Apple App Store, and Steam before public release.

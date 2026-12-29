@@ -1,0 +1,493 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/WorldManager.gd" id="1_wm"]
+[ext_resource type="Script" path="res://scripts/core/PerformanceMonitor.gd" id="2_perf"]
+[ext_resource type="PackedScene" path="res://scenes/player/Veerjaal.tscn" id="3_veerjaal"]
+[ext_resource type="PackedScene" path="res://scenes/camera/ThirdPersonCamera.tscn" id="4_cam"]
+[ext_resource type="PackedScene" path="res://scenes/ui/TouchControls.tscn" id="5_touch"]
+[ext_resource type="PackedScene" path="res://scenes/companions/Sheru.tscn" id="6_sheru"]
+[ext_resource type="Script" path="res://scripts/ai/PedestrianManager.gd" id="7_pedmgr"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/CitizenNPC.tscn" id="8_citizen"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/EnemyBrawler.tscn" id="9_brawler"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/EnemyEnforcer.tscn" id="10_enforcer"]
+[ext_resource type="Script" path="res://scripts/missions/MissionManager.gd" id="11_missions"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/Tuntun.tscn" id="12_tuntun"]
+[ext_resource type="PackedScene" path="res://scenes/vehicles/DesiMotorcycle.tscn" id="13_bike"]
+[ext_resource type="Script" path="res://scripts/police/WantedSystem.gd" id="14_wanted"]
+[ext_resource type="PackedScene" path="res://scenes/police/FictionalPatrolUnit.tscn" id="15_patrol"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="16_pause"]
+[ext_resource type="Script" path="res://scripts/world/AtmosphereController.gd" id="17_atmos"]
+[ext_resource type="Script" path="res://scripts/ui/MinimapWidget.gd" id="18_minimap"]
+[ext_resource type="Shader" path="res://shaders/motion_blur.gdshader" id="19_mblur"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_card"]
+bg_color = Color(0.045, 0.06, 0.14, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.74, 0.12, 0.65)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_speed_card"]
+bg_color = Color(0.04, 0.065, 0.15, 0.84)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.90, 1.0, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mblur"]
+shader = ExtResource("19_mblur")
+shader_parameter/blur_strength = 0.0
+shader_parameter/vignette_strength = 0.12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.08, 0.10, 0.18, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.56, 0.76, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.18, 0.84, 0.48, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_flow_fill"]
+bg_color = Color(1.0, 0.78, 0.16, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trust_fill"]
+bg_color = Color(0.98, 0.52, 0.18, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dor_fill"]
+bg_color = Color(0.24, 0.90, 1.0, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_context_btn"]
+bg_color = Color(0.05, 0.18, 0.28, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.94, 1.0, 0.95)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+
+[node name="World" type="Node3D"]
+script = ExtResource("1_wm")
+
+[node name="DistrictContainer" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Veerjaal" parent="." instance=ExtResource("3_veerjaal")]
+unique_name_in_owner = true
+
+[node name="Sheru" parent="." instance=ExtResource("6_sheru")]
+unique_name_in_owner = true
+
+[node name="PedestrianManager" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_pedmgr")
+citizen_scene = ExtResource("8_citizen")
+
+[node name="EnemyContainer" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="MissionManager" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("11_missions")
+
+[node name="Tuntun" parent="." instance=ExtResource("12_tuntun")]
+unique_name_in_owner = true
+
+[node name="DesiMotorcycle" parent="." instance=ExtResource("13_bike")]
+unique_name_in_owner = true
+
+[node name="WantedSystem" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("14_wanted")
+
+[node name="PatrolContainer" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="AtmosphereController" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("17_atmos")
+
+[node name="ThirdPersonCamera" parent="." instance=ExtResource("4_cam")]
+unique_name_in_owner = true
+
+[node name="TouchControls" parent="." instance=ExtResource("5_touch")]
+unique_name_in_owner = true
+
+[node name="MotionBlurLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="MotionBlurRect" type="ColorRect" parent="MotionBlurLayer"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_mblur")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+
+[node name="TopPanelBg" type="Panel" parent="HUD"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = 86.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_card")
+
+[node name="TopPanel" type="VBoxContainer" parent="HUD"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = 84.0
+grow_horizontal = 2
+theme_override_constants/separation = 5
+
+[node name="TopRow" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DistrictLabel" type="Label" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "Uttar Pradesh"
+text_overrun_behavior = 3
+
+[node name="HpTag" type="Label" parent="HUD/TopPanel/TopRow"]
+layout_mode = 2
+text = "HP"
+
+[node name="HealthBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 22)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+
+[node name="FlowTag" type="Label" parent="HUD/TopPanel/TopRow"]
+layout_mode = 2
+text = "Flow"
+
+[node name="FlowBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 22)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_flow_fill")
+max_value = 100.0
+value = 0.0
+
+[node name="TrustTag" type="Label" parent="HUD/TopPanel/TopRow"]
+layout_mode = 2
+text = "Trust"
+
+[node name="MohallaTrustBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 22)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_trust_fill")
+max_value = 100.0
+value = 25.0
+
+[node name="DorCooldownBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 22)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_dor_fill")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="DorStatusLabel" type="Label" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Dor: Ready"
+
+[node name="SecondRow" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="CompassLabel" type="Label" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "NAV: Searching objective..."
+text_overrun_behavior = 3
+
+[node name="WantedLabel" type="Label" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Wanted: Clear"
+
+[node name="DistrictSwitchRow" type="HBoxContainer" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EditHudButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Edit HUD"
+
+[node name="ToggleTouchButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Touch"
+
+[node name="MoodButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Golden Hr"
+
+[node name="SaveButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Save"
+
+[node name="PauseButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Pause"
+
+[node name="BackToMenuButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Menu"
+
+[node name="MinimapWidget" type="Control" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 98.0
+offset_right = 144.0
+offset_bottom = 226.0
+mouse_filter = 2
+script = ExtResource("18_minimap")
+
+[node name="PlayerStatusBadge" type="PanelContainer" parent="HUD"]
+offset_left = 16.0
+offset_top = 232.0
+offset_right = 144.0
+offset_bottom = 258.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar_bg")
+
+[node name="PlayerStatusLabel" type="Label" parent="HUD/PlayerStatusBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 1, 0.96)
+theme_override_font_sizes/font_size = 11
+text = "STATUS: ON FOOT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpeedometerPanel" type="PanelContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -182.0
+offset_top = 98.0
+offset_right = -16.0
+offset_bottom = 186.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_speed_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/SpeedometerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Row" type="HBoxContainer" parent="HUD/SpeedometerPanel/VBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="SpeedLabel" type="Label" parent="HUD/SpeedometerPanel/VBox/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.96, 1.0, 1)
+theme_override_font_sizes/font_size = 28
+text = "0"
+
+[node name="UnitLabel" type="Label" parent="HUD/SpeedometerPanel/VBox/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.90, 0.98, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "KM/H"
+
+[node name="SpeedFillBar" type="ProgressBar" parent="HUD/SpeedometerPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_dor_fill")
+max_value = 95.0
+value = 0.0
+show_percentage = false
+
+[node name="GearLabel" type="Label" parent="HUD/SpeedometerPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_font_sizes/font_size = 13
+text = "GEAR: N"
+horizontal_alignment = 2
+
+[node name="MissionBannerLabel" type="Label" parent="HUD"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 96.0
+offset_right = 320.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.65, 1)
+theme_override_font_sizes/font_size = 15
+text = "Talk to Tuntun [F] to start a mission!"
+horizontal_alignment = 1
+
+[node name="InteractPromptLabel" type="Label" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -142.0
+offset_right = 220.0
+offset_bottom = -112.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 16
+text = "[F] Interact"
+horizontal_alignment = 1
+
+[node name="ContextActionButton" type="Button" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -108.0
+offset_top = -110.0
+offset_right = 108.0
+offset_bottom = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.88, 0.99, 1.0, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_context_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_context_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_context_btn")
+text = "ENTER VEHICLE"
+
+[node name="ToastLabel" type="Label" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -68.0
+offset_right = 200.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.55, 1, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+text = "Game Saved"
+horizontal_alignment = 1
+
+[node name="PauseMenu" parent="." instance=ExtResource("16_pause")]
+unique_name_in_owner = true
+
+[node name="PerformanceMonitor" type="CanvasLayer" parent="."]
+script = ExtResource("2_perf")
+
+[node name="StatsLabel" type="Label" parent="PerformanceMonitor"]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -36.0
+offset_right = 620.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.75, 0.96, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+text = "FPS: --"

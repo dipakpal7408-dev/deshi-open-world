@@ -38,6 +38,9 @@ func _run_tests() -> void:
 			var anim_tree := player.get_node_or_null("AnimationTree") as AnimationTree
 			_assert(anim_tree != null and anim_tree.active, "AnimationTree is present and active")
 
+			for part_path in ["%Head", "%HairCrown", "%EyeL", "%EyeR", "%BrowL", "%BrowR", "%Nose", "%Mouth", "%HandL", "%HandR", "%FootL", "%FootR"]:
+				_assert(player.get_node_or_null(part_path) != null, "Veerjaal has articulated part: %s" % part_path)
+
 			# Test HealthComponent damage + death + respawn
 			if player.health != null:
 				player.health.invulnerability_duration = 0.0
