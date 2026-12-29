@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/camera/ThirdPersonCamera.gd" id="1_cam"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_cam"]
+radius = 0.25
+
+[node name="ThirdPersonCamera" type="Node3D"]
+script = ExtResource("1_cam")
+
+[node name="PitchPivot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="SpringArm3D" type="SpringArm3D" parent="PitchPivot"]
+unique_name_in_owner = true
+shape = SubResource("SphereShape3D_cam")
+spring_length = 5.2
+
+[node name="Camera3D" type="Camera3D" parent="PitchPivot/SpringArm3D"]
+unique_name_in_owner = true
+current = true
+fov = 65.0

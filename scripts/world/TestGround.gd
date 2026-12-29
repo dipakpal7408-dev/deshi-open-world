@@ -1,31 +1,46 @@
 extends Node3D
-## Phase 1 TestGround scene controller.
-## Provides a clean orbit/fly preview camera over the Varanasi rooftop test block
-## and district preview beacons for Varanasi, Lucknow, and Noida.
+## Phase 2 TestGround scene controller.
+## Spawns VEERJAAL with ThirdPersonCamera, TouchControls toggle, and live Health HUD.
 
-@onready var _camera_pivot: Node3D = %CameraPivot
+@onready var _player: VeerjaalController = %Veerjaal
+@onready var _camera: ThirdPersonCamera = %ThirdPersonCamera
+@onready var _touch_controls: TouchControls = %TouchControls
 @onready var _district_banner: Label = %DistrictBannerLabel
+@onready var _health_bar: ProgressBar = %HealthBar
+@onready var _toggle_touch_btn: Button = %ToggleTouchButton
+@onready var _damage_test_btn: Button = %TestDamageButton
 @onready var _back_button: Button = %BackToMenuButton
-
-var _orbit_angle: float = 0.0
-const ORBIT_SPEED: float = 0.25
 
 
 func _ready() -> void:
+	if _player != null and _camera != null:
+		_player.set_camera_rig(_camera)
+		_camera.set_follow_target(_player)
+		if _touch_controls != null:
+			_touch_controls.bind_targets(_player, _camera)
+
+	if _player != null and _player.health != null:
+		_player.health.health_changed.connect(_on_health_changed)
+		_on_health_changed(_player.health.current_health, _player.health.max_health)
+
+	if _toggle_touch_btn != null and _touch_controls != null:
+		_toggle_touch_btn.pressed.connect(func() -> void:
+			_touch_controls.visible = not _touch_controls.visible
+		)
+	if _damage_test_btn != null and _player != null and _player.health != null:
+		_damage_test_btn.pressed.connect(func() -> void:
+			_player.health.take_damage(25.0)
+		)
 	if _back_button != null:
 		_back_button.pressed.connect(_on_back_pressed)
+
 	_update_banner()
 
 
-func _process(delta: float) -> void:
-	var input_dir := Input.get_axis(&"move_left", &"move_right")
-	if absf(input_dir) > 0.05:
-		_orbit_angle += input_dir * 1.4 * delta
-	else:
-		_orbit_angle += ORBIT_SPEED * delta
-
-	if _camera_pivot != null:
-		_camera_pivot.rotation.y = _orbit_angle
+func _on_health_changed(current: float, maximum: float) -> void:
+	if _health_bar != null:
+		_health_bar.max_value = maximum
+		_health_bar.value = current
 
 
 func _update_banner() -> void:
@@ -39,4 +54,6 @@ func _update_banner() -> void:
 
 
 func _on_back_pressed() -> void:
+	if _camera != null:
+		_camera.set_mouse_capture(false)
 	get_tree().change_scene_to_file("res://scenes/main/Main.tscn")

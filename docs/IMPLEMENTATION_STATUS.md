@@ -17,7 +17,7 @@
 | Phase | Scope | Status | Notes |
 |---|---|---|---|
 | **1. Foundation** | Project setup, folder structure, InputMap, AudioBusLayout, `DistrictRegistry` (Varanasi, Lucknow, Noida), `LoadingCinematic` threaded skeleton, `TestGround`, `README.md`, `.gitignore`, `ASSET_LICENSES.csv`, CI workflow | **Complete (Pending Owner Review)** | Verified with headless smoke test & live scene launch on Godot 4.8 |
-| **2. Player** | `Veerjaal.tscn`, CharacterBody3D, third-person camera, coyote time (0.10s), jump buffer (0.15s), animation state machine, touch + PC/gamepad | Pending | Blocked on Phase 1 review |
+| **2. Player** | `Veerjaal.tscn` (`CharacterBody3D`), `ThirdPersonCamera.tscn` (`SpringArm3D` + mouse/gamepad/touch + aim zoom), coyote time (0.10s), jump buffer (0.15s), `AnimationTree` state machine (`Idle`/`Walk`/`Run`/`Jump`/`Fall`/`Land`) + gamchha scarf motion, `HealthComponent` + respawn, `TouchControls.tscn` prototype | **Complete (Pending Owner Review)** | Verified via `phase2_player_test.gd` (20/20 assertions) & live `TestGround.tscn`. *Asset gate note:* procedural articulated indigo+saffron rig used now; detailed facial/finger-rigged GLB model to be swapped in when commissioned. |
 | **3. Dor Shakti Powers** | Dor targeting, raycast validation, swing physics, patang glide, golden dor trail, cooldowns | Pending | — |
 | **4. Vertical-Slice District** | Polished Varanasi-inspired 500×500m district, collisions, navmesh, landmarks, first 60s loop | Pending | — |
 | **5. NPCs, Enemies & Sheru** | Capped/pooled pedestrians, 2 enemy types, combat, Sheru companion | Pending | — |

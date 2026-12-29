@@ -1,0 +1,68 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/TouchControls.gd" id="1_touch"]
+
+[node name="TouchControls" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_touch")
+
+[node name="LookPad" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 11
+anchor_left = 0.45
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="JoystickBase" type="Panel" parent="."]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -196.0
+offset_right = 196.0
+offset_bottom = -36.0
+grow_vertical = 0
+
+[node name="JoystickKnob" type="Panel" parent="JoystickBase"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 54.0
+offset_top = 54.0
+offset_right = 106.0
+offset_bottom = 106.0
+
+[node name="TouchJumpButton" type="Button" parent="."]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -148.0
+offset_top = -124.0
+offset_right = -36.0
+offset_bottom = -44.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "JUMP"
+
+[node name="TouchSprintButton" type="Button" parent="."]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -276.0
+offset_top = -104.0
+offset_right = -168.0
+offset_bottom = -44.0
+grow_horizontal = 0
+grow_vertical = 0
+toggle_mode = true
+text = "SPRINT"
