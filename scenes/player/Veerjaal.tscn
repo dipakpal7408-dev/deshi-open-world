@@ -1,0 +1,128 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/VeerjaalController.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/player/VeerjaalRigAnimator.gd" id="2_anim"]
+[ext_resource type="Script" path="res://scripts/player/HealthComponent.gd" id="3_hp"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.36
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_indigo"]
+albedo_color = Color(0.11, 0.145, 0.38, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_saffron"]
+albedo_color = Color(1, 0.62, 0.05, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.04, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_skin"]
+albedo_color = Color(0.76, 0.55, 0.42, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_torso"]
+radius = 0.24
+height = 0.72
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+radius = 0.18
+height = 0.36
+
+[sub_resource type="BoxMesh" id="BoxMesh_emblem"]
+size = Vector3(0.22, 0.22, 0.06)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_limb"]
+radius = 0.09
+height = 0.64
+
+[sub_resource type="BoxMesh" id="BoxMesh_scarf"]
+size = Vector3(0.18, 0.65, 0.05)
+
+[node name="Veerjaal" type="CharacterBody3D"]
+collision_layer = 2
+script = ExtResource("1_ctrl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="BodyRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Torso" type="MeshInstance3D" parent="BodyRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+mesh = SubResource("CapsuleMesh_torso")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
+
+[node name="Head" type="MeshInstance3D" parent="BodyRoot/Torso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+mesh = SubResource("SphereMesh_head")
+surface_material_override/0 = SubResource("StandardMaterial3D_skin")
+
+[node name="MaskBand" type="MeshInstance3D" parent="BodyRoot/Torso/Head"]
+transform = Transform3D(1.08, 0, 0, 0, 0.45, 0, 0, 0, 1.08, 0, 0.04, 0.02)
+mesh = SubResource("SphereMesh_head")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
+
+[node name="SaffronEmblem" type="MeshInstance3D" parent="BodyRoot/Torso"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0, 0.08, 0.22)
+mesh = SubResource("BoxMesh_emblem")
+surface_material_override/0 = SubResource("StandardMaterial3D_saffron")
+
+[node name="GamchhaScarfPivot" type="Node3D" parent="BodyRoot/Torso"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 0, 0.28, -0.22)
+
+[node name="GamchhaScarfMesh" type="MeshInstance3D" parent="BodyRoot/Torso/GamchhaScarfPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32, 0)
+mesh = SubResource("BoxMesh_scarf")
+surface_material_override/0 = SubResource("StandardMaterial3D_saffron")
+
+[node name="ArmL" type="Node3D" parent="BodyRoot/Torso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.22, 0)
+
+[node name="ArmLMesh" type="MeshInstance3D" parent="BodyRoot/Torso/ArmL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0)
+mesh = SubResource("CapsuleMesh_limb")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
+
+[node name="ArmR" type="Node3D" parent="BodyRoot/Torso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.22, 0)
+
+[node name="ArmRMesh" type="MeshInstance3D" parent="BodyRoot/Torso/ArmR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0)
+mesh = SubResource("CapsuleMesh_limb")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
+
+[node name="LegL" type="Node3D" parent="BodyRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.68, 0)
+
+[node name="LegLMesh" type="MeshInstance3D" parent="BodyRoot/LegL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
+mesh = SubResource("CapsuleMesh_limb")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
+
+[node name="LegR" type="Node3D" parent="BodyRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.68, 0)
+
+[node name="LegRMesh" type="MeshInstance3D" parent="BodyRoot/LegR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
+mesh = SubResource("CapsuleMesh_limb")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+anim_player = NodePath("../AnimationPlayer")
+
+[node name="VeerjaalRigAnimator" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_anim")
+anim_player_path = NodePath("../AnimationPlayer")
+anim_tree_path = NodePath("../AnimationTree")
+scarf_tail_path = NodePath("../BodyRoot/Torso/GamchhaScarfPivot")
+
+[node name="HealthComponent" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_hp")
