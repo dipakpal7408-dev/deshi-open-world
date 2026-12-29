@@ -31,3 +31,15 @@ A fresh 3D open-world action-adventure game built in **Godot 4.8 (GDScript)** fo
 - All work happens on feature branches (`feature/<name>`) via Pull Requests.
 - Never push directly to `main`, never force-push, and never commit signing keys or secrets.
 - Every PR runs headless smoke tests and builds Windows EXE + Android APK artifacts with size reporting.
+
+## Documentation & Play Store Readiness
+
+- [Implementation Status](docs/IMPLEMENTATION_STATUS.md)
+- [Game Design Summary](docs/GAME_DESIGN.md)
+- [Build & Export Guide](docs/BUILD_AND_EXPORT.md)
+- [Test Plan](docs/TEST_PLAN.md)
+- [Asset Licenses Register](docs/ASSET_LICENSES.csv)
+- [Privacy & Data Map](docs/PRIVACY_DATA_MAP.md)
+- [Privacy Policy](docs/PRIVACY_POLICY.md)
+- [Play Store Listing, Data Safety & Content Rating](docs/PLAY_STORE_LISTING.md)
+- [Release Gate Checklist](docs/RELEASE_CHECKLIST.md)
