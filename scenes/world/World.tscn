@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/WorldManager.gd" id="1_wm"]
 [ext_resource type="Script" path="res://scripts/core/PerformanceMonitor.gd" id="2_perf"]
@@ -52,6 +52,62 @@ content_margin_bottom = 8.0
 shader = ExtResource("19_mblur")
 shader_parameter/blur_strength = 0.0
 shader_parameter/vignette_strength = 0.12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.08, 0.10, 0.18, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.56, 0.76, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.18, 0.84, 0.48, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_flow_fill"]
+bg_color = Color(1.0, 0.78, 0.16, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trust_fill"]
+bg_color = Color(0.98, 0.52, 0.18, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dor_fill"]
+bg_color = Color(0.24, 0.90, 1.0, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_context_btn"]
+bg_color = Color(0.05, 0.18, 0.28, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.94, 1.0, 0.95)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -157,6 +213,8 @@ text = "HP"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(108, 22)
 layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
 value = 100.0
 
 [node name="FlowTag" type="Label" parent="HUD/TopPanel/TopRow"]
@@ -167,6 +225,8 @@ text = "Flow"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(90, 22)
 layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_flow_fill")
 max_value = 100.0
 value = 0.0
 
@@ -178,6 +238,8 @@ text = "Trust"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(90, 22)
 layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_trust_fill")
 max_value = 100.0
 value = 25.0
 
@@ -185,6 +247,8 @@ value = 25.0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 22)
 layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_dor_fill")
 max_value = 100.0
 value = 100.0
 show_percentage = false
@@ -254,23 +318,40 @@ offset_bottom = 226.0
 mouse_filter = 2
 script = ExtResource("18_minimap")
 
+[node name="PlayerStatusBadge" type="PanelContainer" parent="HUD"]
+offset_left = 16.0
+offset_top = 232.0
+offset_right = 144.0
+offset_bottom = 258.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar_bg")
+
+[node name="PlayerStatusLabel" type="Label" parent="HUD/PlayerStatusBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 1, 0.96)
+theme_override_font_sizes/font_size = 11
+text = "STATUS: ON FOOT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="SpeedometerPanel" type="PanelContainer" parent="HUD"]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -168.0
+offset_left = -182.0
 offset_top = 98.0
 offset_right = -16.0
-offset_bottom = 172.0
+offset_bottom = 186.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_speed_card")
 
 [node name="VBox" type="VBoxContainer" parent="HUD/SpeedometerPanel"]
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 2
 
 [node name="Row" type="HBoxContainer" parent="HUD/SpeedometerPanel/VBox"]
 layout_mode = 2
@@ -289,6 +370,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.90, 0.98, 0.85)
 theme_override_font_sizes/font_size = 12
 text = "KM/H"
+
+[node name="SpeedFillBar" type="ProgressBar" parent="HUD/SpeedometerPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_dor_fill")
+max_value = 95.0
+value = 0.0
+show_percentage = false
 
 [node name="GearLabel" type="Label" parent="HUD/SpeedometerPanel/VBox"]
 unique_name_in_owner = true
@@ -322,15 +413,35 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -220.0
-offset_top = -108.0
+offset_top = -142.0
 offset_right = 220.0
-offset_bottom = -74.0
+offset_bottom = -112.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "[F] Interact"
 horizontal_alignment = 1
+
+[node name="ContextActionButton" type="Button" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -108.0
+offset_top = -110.0
+offset_right = 108.0
+offset_bottom = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.88, 0.99, 1.0, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_context_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_context_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_context_btn")
+text = "ENTER VEHICLE"
 
 [node name="ToastLabel" type="Label" parent="HUD"]
 unique_name_in_owner = true

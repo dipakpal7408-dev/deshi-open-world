@@ -7,6 +7,7 @@ signal resumed
 signal restart_checkpoint_requested
 signal save_requested
 signal main_menu_requested
+signal open_hud_editor_requested
 
 @onready var _resume_btn: Button = %ResumeButton
 @onready var _settings_btn: Button = %PauseSettingsButton
@@ -25,6 +26,10 @@ func _ready() -> void:
 	if _settings_btn != null and _settings_menu != null:
 		_settings_btn.pressed.connect(func() -> void:
 			_settings_menu.open_menu()
+		)
+		_settings_menu.open_hud_editor_requested.connect(func() -> void:
+			close_pause()
+			open_hud_editor_requested.emit()
 		)
 	if _restart_btn != null:
 		_restart_btn.pressed.connect(func() -> void:

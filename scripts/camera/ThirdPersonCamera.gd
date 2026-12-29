@@ -29,7 +29,9 @@ var _mouse_captured: bool = false
 var _shake_strength: float = 0.0
 var _target_height_offset: float = 1.45
 var _vehicle_mode: bool = false
+var _touch_ui_active: bool = false
 var _manual_look_timer: float = 0.0
+var _excluded_rids: Array[RID] = []
 
 
 func _ready() -> void:
@@ -37,6 +39,8 @@ func _ready() -> void:
 		_follow_target = get_node_or_null(follow_target_path) as Node3D
 	if _spring_arm != null:
 		_spring_arm.spring_length = default_arm_length
+		_spring_arm.margin = 0.16
+		_spring_arm.collision_mask = 1
 	_sync_from_settings()
 	var sm := get_node_or_null("/root/SettingsManager")
 	if sm != null and sm.has_signal(&"settings_changed"):
@@ -52,11 +56,18 @@ func set_vehicle_mode(enabled: bool) -> void:
 	_vehicle_mode = enabled
 
 
+func set_touch_ui_active(active: bool) -> void:
+	_touch_ui_active = active
+	if active and _mouse_captured:
+		set_mouse_capture(false)
+
+
 func _sync_from_settings() -> void:
 	var sm := get_node_or_null("/root/SettingsManager")
 	if sm == null:
 		return
 	mouse_sensitivity = float(sm.get_value("mouse_sensitivity", mouse_sensitivity))
+	touch_sensitivity = float(sm.get_value("touch_sensitivity", touch_sensitivity))
 	invert_y = bool(sm.get_value("invert_y", invert_y))
 	gamepad_deadzone = float(sm.get_value("gamepad_deadzone", gamepad_deadzone))
 	reduced_camera_shake = bool(sm.get_value("reduced_camera_shake", reduced_camera_shake))
@@ -68,11 +79,17 @@ func apply_shake(strength: float) -> void:
 
 
 func set_follow_target(target: Node3D) -> void:
+	if _spring_arm != null:
+		for rid in _excluded_rids:
+			_spring_arm.remove_excluded_object(rid)
+		_excluded_rids.clear()
 	_follow_target = target
 	if _follow_target != null:
 		global_position = _follow_target.global_position + Vector3(0.0, _target_height_offset, 0.0)
 		if _spring_arm != null and _follow_target is CollisionObject3D:
-			_spring_arm.add_excluded_object((_follow_target as CollisionObject3D).get_rid())
+			var r := (_follow_target as CollisionObject3D).get_rid()
+			_spring_arm.add_excluded_object(r)
+			_excluded_rids.append(r)
 
 
 func set_mouse_capture(enabled: bool) -> void:
@@ -83,7 +100,7 @@ func set_mouse_capture(enabled: bool) -> void:
 func apply_look_delta(delta_xy: Vector2) -> void:
 	if delta_xy.length_squared() > 0.00001:
 		_manual_look_timer = 1.6
-	_yaw -= delta_xy.x
+	_yaw = wrapf(_yaw - delta_xy.x, -PI, PI)
 	var y_sign: float = 1.0 if invert_y else -1.0
 	_pitch = clampf(
 		_pitch + delta_xy.y * y_sign,
@@ -91,6 +108,10 @@ func apply_look_delta(delta_xy: Vector2) -> void:
 		deg_to_rad(max_pitch_deg)
 	)
 	_apply_rotation()
+
+
+func get_yaw() -> float:
+	return _yaw
 
 
 func get_camera_basis_xz() -> Basis:
@@ -101,8 +122,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _mouse_captured:
 		apply_look_delta(event.relative * mouse_sensitivity)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if not _mouse_captured and not DisplayServer.is_touchscreen_available():
-			set_mouse_capture(true)
+		if not _mouse_captured and not _touch_ui_active and not DisplayServer.is_touchscreen_available():
+			if get_viewport() == null or get_viewport().gui_get_hovered_control() == null:
+				set_mouse_capture(true)
 	elif event.is_action_pressed(&"pause") and _mouse_captured:
 		set_mouse_capture(false)
 

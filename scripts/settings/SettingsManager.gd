@@ -95,6 +95,7 @@ func create_default_settings() -> Dictionary:
 		# Gameplay
 		"difficulty": "Normal",
 		"mouse_sensitivity": 0.0028,
+		"touch_sensitivity": 0.005,
 		"invert_y": false,
 		"aim_assist": true,
 		"auto_save": true,
@@ -156,6 +157,7 @@ func validate_settings_dict(raw: Variant) -> Dictionary:
 	if diff in DIFFICULTIES:
 		out["difficulty"] = diff
 	out["mouse_sensitivity"] = clampf(float(d.get("mouse_sensitivity", 0.0028)), 0.0005, 0.01)
+	out["touch_sensitivity"] = clampf(float(d.get("touch_sensitivity", 0.005)), 0.001, 0.015)
 	out["invert_y"] = bool(d.get("invert_y", false))
 	out["aim_assist"] = bool(d.get("aim_assist", true))
 	out["auto_save"] = bool(d.get("auto_save", true))

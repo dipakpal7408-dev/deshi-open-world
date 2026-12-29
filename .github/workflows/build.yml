@@ -120,6 +120,7 @@ jobs:
           /tmp/godot/godot --headless --path . --script res://tests/phase11_release_audit_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/v1_aaa_upgrade_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/stage1_stage2_upgrade_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/controls_hud_upgrade_test.gd
 
       - name: Export Windows Desktop build
         run: |

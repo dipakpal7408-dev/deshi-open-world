@@ -22,6 +22,7 @@ enum VehicleType { MOTORCYCLE, COMPACT_CAR, SUV }
 @export var gravity: float = 24.0
 
 var is_occupied: bool = false
+var _touch_brake: bool = false
 var _driver: VeerjaalController = null
 var _camera: ThirdPersonCamera = null
 var _forward_speed: float = 0.0
@@ -150,6 +151,10 @@ func honk_horn() -> void:
 		am.play_sfx(&"horn")
 
 
+func set_touch_brake(active: bool) -> void:
+	_touch_brake = active
+
+
 func get_gear_label() -> String:
 	var kmh := absf(_forward_speed) * 3.6
 	if _forward_speed < -0.6:
@@ -208,6 +213,7 @@ func exit_vehicle() -> void:
 		am.stop_engine_sound()
 	_driver = null
 	is_occupied = false
+	_touch_brake = false
 	_exit_cooldown = 0.35
 	speed_changed.emit(0.0)
 	driver_exited.emit(self)
@@ -274,7 +280,7 @@ func _physics_process(delta: float) -> void:
 			var tv: Vector2 = _driver.get_touch_move_vector()
 			throttle = -tv.y
 			steer = tv.x
-		var braking := Input.is_action_pressed(&"jump")
+		var braking := Input.is_action_pressed(&"jump") or _touch_brake
 		apply_drive_input(throttle, steer, braking, delta)
 		if _driver != null:
 			_driver.global_position = global_position

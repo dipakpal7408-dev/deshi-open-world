@@ -29,8 +29,11 @@ signal mohalla_trust_changed(trust_percent: float)
 @onready var _toast_label: Label = %ToastLabel
 @onready var _wanted_label: Label = %WantedLabel
 @onready var _speed_label: Label = %SpeedLabel
+@onready var _speed_fill_bar: ProgressBar = %SpeedFillBar
 @onready var _gear_label: Label = %GearLabel
 @onready var _speedo_panel: Control = %SpeedometerPanel
+@onready var _player_status_label: Label = %PlayerStatusLabel
+@onready var _context_action_btn: Button = %ContextActionButton
 @onready var _minimap: MinimapWidget = %MinimapWidget
 @onready var _motion_blur_rect: ColorRect = %MotionBlurRect
 @onready var _trust_bar: ProgressBar = %MohallaTrustBar
@@ -111,6 +114,8 @@ func _update_speedometer(veh: VehicleController, kmh: float) -> void:
 		_speedo_panel.visible = show_gauge
 	if _speed_label != null:
 		_speed_label.text = "%.0f" % kmh if show_gauge else ""
+	if _speed_fill_bar != null:
+		_speed_fill_bar.value = clampf(kmh, 0.0, _speed_fill_bar.max_value) if show_gauge else 0.0
 	if _gear_label != null and show_gauge:
 		_gear_label.text = "GEAR: %s" % veh.get_gear_label()
 
@@ -120,15 +125,25 @@ func _ready() -> void:
 		_player.set_camera_rig(_camera)
 		_camera.set_follow_target(_player)
 		if _minimap != null:
-			_minimap.bind_player(_player)
+			_minimap.bind_player(_player, _camera)
 		if _touch_controls != null:
 			_touch_controls.bind_targets(_player, _camera)
 			_touch_controls.interact_pressed.connect(_perform_interact)
+			_touch_controls.brake_changed.connect(func(braking: bool) -> void:
+				var veh := _find_occupied_vehicle()
+				if veh != null:
+					veh.set_touch_brake(braking)
+			)
 			_touch_controls.horn_pressed.connect(func() -> void:
 				var veh := _find_occupied_vehicle()
 				if veh != null:
 					veh.honk_horn()
 			)
+	if _context_action_btn != null:
+		_context_action_btn.pressed.connect(func() -> void:
+			_play_ui_click()
+			_perform_interact()
+		)
 
 	if _player != null and _player.health != null:
 		_player.health.health_changed.connect(_on_health_changed)
@@ -156,7 +171,7 @@ func _ready() -> void:
 	if _toggle_touch_btn != null and _touch_controls != null:
 		_toggle_touch_btn.pressed.connect(func() -> void:
 			_play_ui_click()
-			_touch_controls.visible = not _touch_controls.visible
+			_touch_controls.set_touch_visible(not _touch_controls.visible)
 		)
 	if _mood_btn != null and _atmosphere != null:
 		_atmosphere.mood_changed.connect(func(mood_id: StringName, label: String) -> void:
@@ -197,6 +212,10 @@ func _ready() -> void:
 			_pause_menu.set_status("Game Saved!" if ok else "Save Failed!")
 		)
 		_pause_menu.main_menu_requested.connect(_on_back_pressed)
+		_pause_menu.open_hud_editor_requested.connect(func() -> void:
+			if _touch_controls != null:
+				_touch_controls.set_edit_mode(true)
+		)
 
 	if _tuntun != null:
 		_tuntun.player_nearby_changed.connect(func(near: bool) -> void:
@@ -342,22 +361,47 @@ func _update_compass_and_prompt() -> void:
 	if _player == null:
 		return
 
-	# Interaction prompt across any vehicle in group & Tuntun
+	# Interaction prompt & dynamic vehicle context across any vehicle in group & Tuntun
 	var cfg := _get_settings_manager()
 	var show_assist: bool = true if cfg == null else bool(cfg.get_value("interaction_assist", true))
+	var active_veh := _find_occupied_vehicle()
+	var nearby_veh := _find_nearby_vehicle() if active_veh == null else null
+	var prompt_text := ""
+	var btn_text := ""
+	var touch_short := ""
+	if active_veh != null:
+		prompt_text = "[F] Exit %s" % active_veh.name
+		btn_text = "EXIT %s" % active_veh.name.to_upper()
+		touch_short = "EXIT"
+	elif nearby_veh != null:
+		prompt_text = "[F] Drive %s" % nearby_veh.name
+		btn_text = "ENTER %s" % nearby_veh.name.to_upper()
+		touch_short = "ENTER"
+	elif _tuntun_nearby:
+		prompt_text = "[F] Talk to Tuntun"
+		btn_text = "TALK: TUNTUN"
+		touch_short = "TALK"
 	if _interact_prompt != null:
-		var prompt_text := ""
-		var active_veh := _find_occupied_vehicle()
-		if active_veh != null:
-			prompt_text = "[F] Exit %s" % active_veh.name
-		else:
-			var nearby_veh := _find_nearby_vehicle()
-			if nearby_veh != null:
-				prompt_text = "[F] Drive %s" % nearby_veh.name
-			elif _tuntun_nearby:
-				prompt_text = "[F] Talk to Tuntun"
 		_interact_prompt.visible = show_assist and not prompt_text.is_empty()
 		_interact_prompt.text = prompt_text
+	if _context_action_btn != null:
+		_context_action_btn.visible = show_assist and not btn_text.is_empty()
+		_context_action_btn.text = btn_text
+	if _touch_controls != null:
+		_touch_controls.set_vehicle_context(nearby_veh != null, active_veh != null, touch_short)
+	if _player_status_label != null:
+		if active_veh != null:
+			_player_status_label.text = "STATUS: DRIVING"
+		elif _player.dor != null and _player.dor.is_swinging:
+			_player_status_label.text = "STATUS: DOR SWING"
+		elif _player.is_crouching:
+			_player_status_label.text = "STATUS: CROUCH"
+		elif _player.get_speed_kmh() > 26.0:
+			_player_status_label.text = "STATUS: SPRINT"
+		elif not _player.is_on_floor():
+			_player_status_label.text = "STATUS: AIRBORNE"
+		else:
+			_player_status_label.text = "STATUS: ON FOOT"
 
 	# Navigation compass toward active objective or Tuntun
 	if _compass_label == null:
@@ -473,7 +517,7 @@ func load_district(district_id: StringName) -> bool:
 	if _camera != null and _player != null:
 		_camera.set_follow_target(_player)
 	if _minimap != null and _player != null:
-		_minimap.bind_player(_player)
+		_minimap.bind_player(_player, _camera)
 
 	if _district_label != null:
 		_district_label.text = "%s — %s" % [info["display_name"], info["subtitle"]]

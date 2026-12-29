@@ -5,6 +5,7 @@ extends Control
 ## Every visible control is wired directly to SettingsManager / SaveManager (zero fake controls).
 
 signal closed
+signal open_hud_editor_requested
 
 @onready var _tab_container: TabContainer = %SettingsTabs
 @onready var _close_btn: Button = %SettingsCloseButton
@@ -54,6 +55,9 @@ signal closed
 @onready var _touch_scale_slider: HSlider = %TouchScaleSlider
 @onready var _touch_opacity_slider: HSlider = %TouchOpacitySlider
 @onready var _left_handed_chk: CheckButton = %LeftHandedCheck
+@onready var _touch_sens_slider: HSlider = %TouchSensSlider
+@onready var _touch_sens_val: Label = %TouchSensValue
+@onready var _open_hud_editor_btn: Button = %OpenHudEditorButton
 @onready var _deadzone_slider: HSlider = %DeadzoneSlider
 @onready var _deadzone_val: Label = %DeadzoneValue
 @onready var _keybind_list: VBoxContainer = %KeybindList
@@ -219,6 +223,17 @@ func _connect_signals() -> void:
 		_touch_opacity_slider.value_changed.connect(func(v: float) -> void: _set_setting("touch_opacity", v))
 	if _left_handed_chk != null:
 		_left_handed_chk.toggled.connect(func(on: bool) -> void: _set_setting("left_handed", on))
+	if _touch_sens_slider != null:
+		_touch_sens_slider.value_changed.connect(func(v: float) -> void:
+			if _touch_sens_val != null:
+				_touch_sens_val.text = "%.4f" % v
+			_set_setting("touch_sensitivity", v)
+		)
+	if _open_hud_editor_btn != null:
+		_open_hud_editor_btn.pressed.connect(func() -> void:
+			close_menu()
+			open_hud_editor_requested.emit()
+		)
 	if _deadzone_slider != null:
 		_deadzone_slider.value_changed.connect(func(v: float) -> void:
 			if _deadzone_val != null:
@@ -426,6 +441,11 @@ func _refresh_ui_from_settings() -> void:
 	if _touch_scale_slider != null: _touch_scale_slider.set_value_no_signal(float(sm.get_value("touch_scale", 1.0)))
 	if _touch_opacity_slider != null: _touch_opacity_slider.set_value_no_signal(float(sm.get_value("touch_opacity", 0.85)))
 	if _left_handed_chk != null: _left_handed_chk.set_pressed_no_signal(bool(sm.get_value("left_handed", false)))
+	if _touch_sens_slider != null:
+		var tsv := float(sm.get_value("touch_sensitivity", 0.005))
+		_touch_sens_slider.set_value_no_signal(tsv)
+		if _touch_sens_val != null:
+			_touch_sens_val.text = "%.4f" % tsv
 	if _deadzone_slider != null:
 		var dz := float(sm.get_value("gamepad_deadzone", 0.15))
 		_deadzone_slider.set_value_no_signal(dz)

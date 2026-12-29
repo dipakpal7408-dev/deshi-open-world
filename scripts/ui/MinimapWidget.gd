@@ -7,6 +7,7 @@ extends Control
 @export var rotate_with_camera: bool = false
 
 var _player: Node3D = null
+var _camera: Node3D = null
 var _pulse_time: float = 0.0
 
 
@@ -15,8 +16,10 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(128, 128)
 
 
-func bind_player(p: Node3D) -> void:
+func bind_player(p: Node3D, cam: Node3D = null) -> void:
 	_player = p
+	if cam != null:
+		_camera = cam
 
 
 func _process(delta: float) -> void:
@@ -133,6 +136,21 @@ func _draw() -> void:
 		if node is Node3D and is_instance_valid(node):
 			var up := _world_to_radar((node as Node3D).global_position, center, radius, yaw)
 			draw_circle(up, 4.2, pcol)
+
+	# Subtle camera view cone showing look direction
+	var cone_yaw := _camera.rotation.y if (_camera != null and is_instance_valid(_camera)) else _player.rotation.y
+	var cam_fwd := Vector2(-sin(cone_yaw), -cos(cone_yaw))
+	if rotate_with_camera:
+		cam_fwd = Vector2(0.0, -1.0)
+	var half_fov := 0.48
+	var cone_len := radius * 0.72
+	var cone_pts := PackedVector2Array([
+		center,
+		center + cam_fwd.rotated(-half_fov) * cone_len,
+		center + cam_fwd * cone_len,
+		center + cam_fwd.rotated(half_fov) * cone_len,
+	])
+	draw_colored_polygon(cone_pts, Color(0.28, 0.90, 1.0, 0.14))
 
 	# Player directional chevron at radar center
 	var heading := -_player.global_transform.basis.z

@@ -1,37 +1,107 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/TouchControls.gd" id="1_touch"]
+[ext_resource type="Script" path="res://scripts/ui/HudIconDraw.gd" id="2_icon"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joy_base"]
-bg_color = Color(0.06, 0.08, 0.16, 0.48)
+bg_color = Color(0.035, 0.055, 0.12, 0.42)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.72, 0.12, 0.7)
-corner_radius_top_left = 80
-corner_radius_top_right = 80
-corner_radius_bottom_right = 80
-corner_radius_bottom_left = 80
+border_color = Color(0.98, 0.78, 0.22, 0.62)
+corner_radius_top_left = 86
+corner_radius_top_right = 86
+corner_radius_bottom_right = 86
+corner_radius_bottom_left = 86
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joy_knob"]
-bg_color = Color(1, 0.72, 0.12, 0.78)
+bg_color = Color(1, 0.78, 0.22, 0.80)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.94, 0.72, 0.90)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+bg_color = Color(0.04, 0.065, 0.14, 0.56)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.24, 0.72)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
+bg_color = Color(0.08, 0.12, 0.24, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.86, 0.36, 0.95)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_pressed"]
+bg_color = Color(0.95, 0.62, 0.12, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.95, 0.76, 1.0)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_vehicle"]
+bg_color = Color(0.04, 0.16, 0.24, 0.74)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.92, 1.0, 0.95)
 corner_radius_top_left = 28
 corner_radius_top_right = 28
 corner_radius_bottom_right = 28
 corner_radius_bottom_left = 28
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
-bg_color = Color(0.08, 0.11, 0.22, 0.72)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_attack"]
+bg_color = Color(0.24, 0.055, 0.065, 0.68)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.74, 0.2, 0.85)
-corner_radius_top_left = 30
-corner_radius_top_right = 30
-corner_radius_bottom_right = 30
-corner_radius_bottom_left = 30
+border_color = Color(1.0, 0.38, 0.26, 0.88)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_edit_bar"]
+bg_color = Color(0.035, 0.055, 0.14, 0.90)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.92, 1.0, 0.88)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
 
 [node name="TouchControls" type="CanvasLayer"]
 layer = 10
@@ -40,11 +110,10 @@ script = ExtResource("1_touch")
 [node name="LookPad" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 3
-anchors_preset = 11
-anchor_left = 0.45
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
@@ -54,19 +123,70 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 36.0
-offset_top = -196.0
-offset_right = 196.0
+offset_top = -208.0
+offset_right = 208.0
 offset_bottom = -36.0
 grow_vertical = 0
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_joy_base")
+
+[node name="DirTop" type="Label" parent="JoystickBase"]
+layout_mode = 0
+offset_left = 74.0
+offset_top = 4.0
+offset_right = 98.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.55)
+theme_override_font_sizes/font_size = 12
+text = "▲"
+horizontal_alignment = 1
+
+[node name="DirBottom" type="Label" parent="JoystickBase"]
+layout_mode = 0
+offset_left = 74.0
+offset_top = 148.0
+offset_right = 98.0
+offset_bottom = 168.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.55)
+theme_override_font_sizes/font_size = 12
+text = "▼"
+horizontal_alignment = 1
+
+[node name="DirLeft" type="Label" parent="JoystickBase"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 74.0
+offset_right = 26.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.55)
+theme_override_font_sizes/font_size = 12
+text = "◄"
+vertical_alignment = 1
+
+[node name="DirRight" type="Label" parent="JoystickBase"]
+layout_mode = 0
+offset_left = 146.0
+offset_top = 74.0
+offset_right = 166.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.55)
+theme_override_font_sizes/font_size = 12
+text = "►"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="JoystickKnob" type="Panel" parent="JoystickBase"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 54.0
-offset_top = 54.0
-offset_right = 106.0
-offset_bottom = 106.0
+offset_left = 56.0
+offset_top = 56.0
+offset_right = 116.0
+offset_bottom = 116.0
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_joy_knob")
 
 [node name="ActionCluster" type="Control" parent="."]
@@ -77,10 +197,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -336.0
-offset_top = -368.0
-offset_right = -36.0
-offset_bottom = -36.0
+offset_left = -352.0
+offset_top = -364.0
+offset_right = -24.0
+offset_bottom = -28.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
@@ -88,115 +208,384 @@ mouse_filter = 2
 [node name="TouchJumpButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 196.0
+offset_left = 236.0
 offset_top = 240.0
-offset_right = 296.0
-offset_bottom = 316.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_right = 316.0
+offset_bottom = 320.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchJumpButton"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 62.0
+offset_bottom = 52.0
+script = ExtResource("2_icon")
+icon_name = &"jump"
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchJumpButton"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 52.0
+offset_right = 76.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 0.95)
+theme_override_font_sizes/font_size = 10
 text = "JUMP"
+horizontal_alignment = 1
 
 [node name="TouchSprintButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 96.0
-offset_top = 256.0
-offset_right = 188.0
-offset_bottom = 316.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_left = 142.0
+offset_top = 252.0
+offset_right = 214.0
+offset_bottom = 324.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
 toggle_mode = true
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchSprintButton"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 56.0
+offset_bottom = 46.0
+script = ExtResource("2_icon")
+icon_name = &"sprint"
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchSprintButton"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 47.0
+offset_right = 70.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 0.95)
+theme_override_font_sizes/font_size = 10
 text = "RUN"
+horizontal_alignment = 1
 
 [node name="TouchCrouchButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 256.0
-offset_right = 88.0
-offset_bottom = 316.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_left = 54.0
+offset_top = 252.0
+offset_right = 126.0
+offset_bottom = 324.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchCrouchButton"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 56.0
+offset_bottom = 46.0
+script = ExtResource("2_icon")
+icon_name = &"crouch"
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchCrouchButton"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 47.0
+offset_right = 70.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 0.95)
+theme_override_font_sizes/font_size = 10
 text = "CROUCH"
+horizontal_alignment = 1
 
 [node name="TouchDorButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 196.0
-offset_top = 152.0
-offset_right = 296.0
-offset_bottom = 224.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_left = 236.0
+offset_top = 148.0
+offset_right = 316.0
+offset_bottom = 228.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_vehicle")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchDorButton"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 62.0
+offset_bottom = 52.0
+script = ExtResource("2_icon")
+icon_name = &"dor"
+icon_color = Color(0.42, 0.96, 1.0, 0.98)
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchDorButton"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 52.0
+offset_right = 76.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.96, 1.0, 0.98)
+theme_override_font_sizes/font_size = 10
 text = "DOR"
+horizontal_alignment = 1
 
 [node name="TouchGlideButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 96.0
-offset_top = 176.0
-offset_right = 188.0
-offset_bottom = 236.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_left = 142.0
+offset_top = 166.0
+offset_right = 214.0
+offset_bottom = 238.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchGlideButton"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 56.0
+offset_bottom = 46.0
+script = ExtResource("2_icon")
+icon_name = &"glide"
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchGlideButton"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 47.0
+offset_right = 70.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 0.95)
+theme_override_font_sizes/font_size = 10
 text = "GLIDE"
+horizontal_alignment = 1
 
 [node name="TouchAttackButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 176.0
-offset_right = 88.0
-offset_bottom = 236.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "ATK"
+offset_left = 48.0
+offset_top = 160.0
+offset_right = 128.0
+offset_bottom = 240.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_attack")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchAttackButton"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 62.0
+offset_bottom = 52.0
+script = ExtResource("2_icon")
+icon_name = &"attack"
+icon_color = Color(1.0, 0.72, 0.62, 0.98)
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchAttackButton"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 52.0
+offset_right = 76.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1.0, 0.80, 0.72, 0.98)
+theme_override_font_sizes/font_size = 10
+text = "STRIKE"
+horizontal_alignment = 1
 
 [node name="TouchDodgeButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 196.0
-offset_top = 70.0
-offset_right = 296.0
-offset_bottom = 134.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_left = 236.0
+offset_top = 62.0
+offset_right = 312.0
+offset_bottom = 138.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchDodgeButton"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 9.0
+offset_right = 60.0
+offset_bottom = 49.0
+script = ExtResource("2_icon")
+icon_name = &"dodge"
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchDodgeButton"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 49.0
+offset_right = 74.0
+offset_bottom = 66.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 0.95)
+theme_override_font_sizes/font_size = 10
 text = "DODGE"
+horizontal_alignment = 1
 
 [node name="TouchHornButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
-offset_left = 96.0
-offset_top = 92.0
-offset_right = 188.0
-offset_bottom = 152.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+offset_left = 142.0
+offset_top = 74.0
+offset_right = 214.0
+offset_bottom = 146.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
+
+[node name="Icon" type="Control" parent="ActionCluster/TouchHornButton"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 56.0
+offset_bottom = 46.0
+script = ExtResource("2_icon")
+icon_name = &"horn"
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchHornButton"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 47.0
+offset_right = 70.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 0.95)
+theme_override_font_sizes/font_size = 10
 text = "HORN"
+horizontal_alignment = 1
 
 [node name="TouchUseButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 128.0
+offset_left = 108.0
 offset_top = 4.0
-offset_right = 248.0
-offset_bottom = 58.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "USE [F]"
+offset_right = 232.0
+offset_bottom = 54.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_vehicle")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = ""
 
-[node name="HudEditBar" type="HBoxContainer" parent="."]
-unique_name_in_owner = true
+[node name="Icon" type="Control" parent="ActionCluster/TouchUseButton"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 44.0
+offset_bottom = 42.0
+script = ExtResource("2_icon")
+icon_name = &"interact"
+icon_color = Color(0.42, 0.96, 1.0, 0.98)
+
+[node name="Lbl" type="Label" parent="ActionCluster/TouchUseButton"]
+layout_mode = 0
+offset_left = 46.0
+offset_top = 15.0
+offset_right = 114.0
+offset_bottom = 35.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.98, 1.0, 1.0)
+theme_override_font_sizes/font_size = 12
+text = "USE [F]"
+horizontal_alignment = 1
+
+[node name="HudEditPanel" type="PanelContainer" parent="."]
 visible = false
+unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -190.0
-offset_top = 118.0
-offset_right = 190.0
-offset_bottom = 160.0
+offset_left = -280.0
+offset_top = 104.0
+offset_right = 280.0
+offset_bottom = 178.0
 grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_edit_bar")
+
+[node name="VBox" type="VBoxContainer" parent="HudEditPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HudEditBar" type="HBoxContainer" parent="HudEditPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HintLbl" type="Label" parent="HudEditPanel/VBox/HudEditBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Drag buttons or joystick to customize"
+
+[node name="HudEditSaveButton" type="Button" parent="HudEditPanel/VBox/HudEditBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save Layout"
+
+[node name="HudEditResetButton" type="Button" parent="HudEditPanel/VBox/HudEditBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset"
+
+[node name="SlidersRow" type="HBoxContainer" parent="HudEditPanel/VBox"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HudEditSaveButton" type="Button" parent="HudEditBar"]
-unique_name_in_owner = true
+[node name="SizeLbl" type="Label" parent="HudEditPanel/VBox/SlidersRow"]
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Save HUD Layout"
+theme_override_font_sizes/font_size = 12
+text = "Size"
 
-[node name="HudEditResetButton" type="Button" parent="HudEditBar"]
+[node name="HudSizeSlider" type="HSlider" parent="HudEditPanel/VBox/SlidersRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Reset Layout"
+min_value = 0.75
+max_value = 1.35
+step = 0.05
+value = 1.0
+
+[node name="OpacityLbl" type="Label" parent="HudEditPanel/VBox/SlidersRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Opacity"
+
+[node name="HudOpacitySlider" type="HSlider" parent="HudEditPanel/VBox/SlidersRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.3
+max_value = 1.0
+step = 0.05
+value = 0.85
