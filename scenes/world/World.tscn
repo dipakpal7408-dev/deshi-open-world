@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/npcs/CitizenNPC.tscn" id="8_citizen"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/EnemyBrawler.tscn" id="9_brawler"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/EnemyEnforcer.tscn" id="10_enforcer"]
+[ext_resource type="Script" path="res://scripts/missions/MissionManager.gd" id="11_missions"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/Tuntun.tscn" id="12_tuntun"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -29,6 +31,13 @@ script = ExtResource("7_pedmgr")
 citizen_scene = ExtResource("8_citizen")
 
 [node name="EnemyContainer" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="MissionManager" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("11_missions")
+
+[node name="Tuntun" parent="." instance=ExtResource("12_tuntun")]
 unique_name_in_owner = true
 
 [node name="ThirdPersonCamera" parent="." instance=ExtResource("4_cam")]
@@ -92,10 +101,30 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Touch"
 
+[node name="SaveButton" type="Button" parent="HUD/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save"
+
 [node name="BackToMenuButton" type="Button" parent="HUD/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Menu"
+
+[node name="MissionBannerLabel" type="Label" parent="HUD"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 60.0
+offset_right = 280.0
+offset_bottom = 96.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.65, 1)
+theme_override_font_sizes/font_size = 15
+text = "Talk to Tuntun [F] to start a mission!"
+horizontal_alignment = 1
 
 [node name="PerformanceMonitor" type="CanvasLayer" parent="."]
 script = ExtResource("2_perf")

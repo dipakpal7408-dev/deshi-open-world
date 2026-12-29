@@ -8,18 +8,22 @@ signal mohalla_trust_changed(trust_percent: float)
 
 @onready var _district_container: Node3D = %DistrictContainer
 @onready var _enemy_container: Node3D = %EnemyContainer
+@onready var _mission_manager: MissionManager = %MissionManager
+@onready var _tuntun: TuntunNPC = %Tuntun
 @onready var _player: VeerjaalController = %Veerjaal
 @onready var _sheru: SheruAI = %Sheru
 @onready var _ped_manager: PedestrianManager = %PedestrianManager
 @onready var _camera: ThirdPersonCamera = %ThirdPersonCamera
 @onready var _touch_controls: TouchControls = %TouchControls
 @onready var _district_label: Label = %DistrictLabel
+@onready var _mission_banner: Label = %MissionBannerLabel
 @onready var _trust_bar: ProgressBar = %MohallaTrustBar
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _flow_bar: ProgressBar = %FlowBar
 @onready var _dor_status_label: Label = %DorStatusLabel
 @onready var _district_switch_row: HBoxContainer = %DistrictSwitchRow
 @onready var _toggle_touch_btn: Button = %ToggleTouchButton
+@onready var _save_btn: Button = %SaveButton
 @onready var _back_btn: Button = %BackToMenuButton
 
 var active_district: DistrictBase = null
@@ -32,6 +36,26 @@ func _get_registry() -> Node:
 
 func _get_game_manager() -> Node:
 	return get_node_or_null("/root/GameManager")
+
+
+func _get_save_manager() -> Node:
+	return get_node_or_null("/root/SaveManager")
+
+
+func save_current_state() -> bool:
+	var sm := _get_save_manager()
+	var reg := _get_registry()
+	if sm == null:
+		return false
+	var data := {
+		"schema_version": 1,
+		"active_district": String(reg.active_district_id) if reg != null else "varanasi",
+		"mohalla_trust": mohalla_trust,
+		"completed_missions": _mission_manager.to_save_array() if _mission_manager != null else [],
+		"active_mission_id": String(_mission_manager.active_mission_id) if _mission_manager != null else "",
+		"player_health": _player.health.current_health if (_player != null and _player.health != null) else 100.0,
+	}
+	return sm.save_game(data)
 
 
 func _ready() -> void:
@@ -55,8 +79,42 @@ func _ready() -> void:
 		_toggle_touch_btn.pressed.connect(func() -> void:
 			_touch_controls.visible = not _touch_controls.visible
 		)
+	if _save_btn != null:
+		_save_btn.pressed.connect(func() -> void:
+			var ok := save_current_state()
+			if _mission_banner != null:
+				_mission_banner.text = "Game Saved!" if ok else "Save Failed!"
+		)
 	if _back_btn != null:
 		_back_btn.pressed.connect(_on_back_pressed)
+
+	if _tuntun != null:
+		_tuntun.player_nearby_changed.connect(func(near: bool) -> void:
+			if near and _mission_banner != null and _mission_manager != null and _mission_manager.active_mission_id == &"":
+				_mission_banner.text = "Press [F] to talk to Tuntun"
+		)
+		_tuntun.interacted.connect(func(_npc: TuntunNPC) -> void:
+			if _mission_manager != null:
+				var m := _mission_manager.start_next_mission()
+				if m.is_empty() and _mission_banner != null:
+					_mission_banner.text = "All Phase 6 Missions Complete! Thank you, Veerjaal!"
+		)
+
+	if _mission_manager != null:
+		_mission_manager.mission_started.connect(func(m: Dictionary) -> void:
+			if _mission_banner != null:
+				_mission_banner.text = "%s: %s" % [m["title"], m["objective_text"]]
+		)
+		_mission_manager.objective_updated.connect(func(_id: StringName, text: String) -> void:
+			if _mission_banner != null:
+				_mission_banner.text = text
+		)
+		_mission_manager.mission_completed.connect(func(_id: StringName, reward: float) -> void:
+			set_mohalla_trust(mohalla_trust + reward)
+			save_current_state()
+			if _mission_banner != null:
+				_mission_banner.text = "Mission Complete! (+%.0f%% Mohalla Trust) — Saved" % reward
+		)
 
 	_build_district_switch_buttons()
 	var reg := _get_registry()
@@ -102,6 +160,8 @@ func load_district(district_id: StringName) -> bool:
 		if _sheru != null:
 			_sheru.global_position = spawn_pos + Vector3(1.8, 0.2, 1.8)
 			_sheru.set_follow_target(_player)
+		if _tuntun != null:
+			_tuntun.global_position = spawn_pos + Vector3(-2.5, 0.1, -2.5)
 		if _ped_manager != null:
 			_ped_manager.spawn_capped_citizens(_district_container, spawn_pos + Vector3(0.0, 0.0, -8.0), 4)
 		_spawn_district_enemies(spawn_pos)
@@ -140,6 +200,8 @@ func _spawn_district_enemies(spawn_pos: Vector3) -> void:
 			brawler.global_position = spawn_pos + Vector3(4.0, 0.2, -5.0)
 			brawler.defeated.connect(func(_e: EnemyAI) -> void:
 				set_mohalla_trust(mohalla_trust + 15.0)
+				if _mission_manager != null:
+					_mission_manager.register_enemy_defeated(false)
 			)
 	if enforcer_scene != null:
 		var enforcer := enforcer_scene.instantiate() as EnemyAI
@@ -148,6 +210,8 @@ func _spawn_district_enemies(spawn_pos: Vector3) -> void:
 			enforcer.global_position = spawn_pos + Vector3(-5.0, 0.2, -9.0)
 			enforcer.defeated.connect(func(_e: EnemyAI) -> void:
 				set_mohalla_trust(mohalla_trust + 20.0)
+				if _mission_manager != null:
+					_mission_manager.register_enemy_defeated(false)
 			)
 
 
