@@ -1,6 +1,37 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/TouchControls.gd" id="1_touch"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joy_base"]
+bg_color = Color(0.06, 0.08, 0.16, 0.48)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.72, 0.12, 0.7)
+corner_radius_top_left = 80
+corner_radius_top_right = 80
+corner_radius_bottom_right = 80
+corner_radius_bottom_left = 80
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joy_knob"]
+bg_color = Color(1, 0.72, 0.12, 0.78)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
+bg_color = Color(0.08, 0.11, 0.22, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.74, 0.2, 0.85)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
 
 [node name="TouchControls" type="CanvasLayer"]
 layer = 10
@@ -27,6 +58,7 @@ offset_top = -196.0
 offset_right = 196.0
 offset_bottom = -36.0
 grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_joy_base")
 
 [node name="JoystickKnob" type="Panel" parent="JoystickBase"]
 unique_name_in_owner = true
@@ -35,6 +67,7 @@ offset_left = 54.0
 offset_top = 54.0
 offset_right = 106.0
 offset_bottom = 106.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_joy_knob")
 
 [node name="ActionCluster" type="Control" parent="."]
 unique_name_in_owner = true
@@ -44,7 +77,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -276.0
+offset_left = -336.0
 offset_top = -368.0
 offset_right = -36.0
 offset_bottom = -36.0
@@ -55,63 +88,115 @@ mouse_filter = 2
 [node name="TouchJumpButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 128.0
-offset_top = 244.0
-offset_right = 240.0
-offset_bottom = 324.0
+offset_left = 196.0
+offset_top = 240.0
+offset_right = 296.0
+offset_bottom = 316.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "JUMP"
 
 [node name="TouchSprintButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 264.0
-offset_right = 108.0
-offset_bottom = 324.0
+offset_left = 96.0
+offset_top = 256.0
+offset_right = 188.0
+offset_bottom = 316.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 toggle_mode = true
-text = "SPRINT"
+text = "RUN"
+
+[node name="TouchCrouchButton" type="Button" parent="ActionCluster"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 256.0
+offset_right = 88.0
+offset_bottom = 316.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "CROUCH"
 
 [node name="TouchDorButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 128.0
-offset_top = 156.0
-offset_right = 240.0
-offset_bottom = 230.0
+offset_left = 196.0
+offset_top = 152.0
+offset_right = 296.0
+offset_bottom = 224.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "DOR"
 
 [node name="TouchGlideButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 180.0
-offset_right = 108.0
-offset_bottom = 244.0
+offset_left = 96.0
+offset_top = 176.0
+offset_right = 188.0
+offset_bottom = 236.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "GLIDE"
 
 [node name="TouchAttackButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
-offset_top = 96.0
-offset_right = 108.0
-offset_bottom = 160.0
+offset_top = 176.0
+offset_right = 88.0
+offset_bottom = 236.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "ATK"
 
 [node name="TouchDodgeButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 128.0
-offset_top = 72.0
-offset_right = 240.0
-offset_bottom = 136.0
+offset_left = 196.0
+offset_top = 70.0
+offset_right = 296.0
+offset_bottom = 134.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "DODGE"
+
+[node name="TouchHornButton" type="Button" parent="ActionCluster"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 96.0
+offset_top = 92.0
+offset_right = 188.0
+offset_bottom = 152.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "HORN"
 
 [node name="TouchUseButton" type="Button" parent="ActionCluster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 64.0
-offset_top = 0.0
-offset_right = 176.0
-offset_bottom = 56.0
+offset_left = 128.0
+offset_top = 4.0
+offset_right = 248.0
+offset_bottom = 58.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "USE [F]"
+
+[node name="HudEditBar" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 118.0
+offset_right = 190.0
+offset_bottom = 160.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+
+[node name="HudEditSaveButton" type="Button" parent="HudEditBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Save HUD Layout"
+
+[node name="HudEditResetButton" type="Button" parent="HudEditBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset Layout"

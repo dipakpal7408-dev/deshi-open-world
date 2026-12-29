@@ -22,11 +22,13 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"move_right",
 	&"jump",
 	&"sprint",
+	&"crouch",
 	&"dor_grapple",
 	&"patang_glide",
 	&"attack",
 	&"dodge",
 	&"interact",
+	&"horn",
 	&"camera_aim",
 ]
 
@@ -74,6 +76,7 @@ func create_default_settings() -> Dictionary:
 		"vsync": true,
 		"shadows_enabled": true,
 		"brightness": 1.0,
+		"motion_blur": true,
 		# Audio
 		"master_volume": 1.0,
 		"music_volume": 0.85,
@@ -102,6 +105,7 @@ func create_default_settings() -> Dictionary:
 		"touch_opacity": 0.85,
 		"left_handed": false,
 		"gamepad_deadzone": 0.15,
+		"custom_hud_offsets": {},
 		"keybinds": _default_action_keycodes.duplicate(),
 	}
 
@@ -125,6 +129,7 @@ func validate_settings_dict(raw: Variant) -> Dictionary:
 	out["vsync"] = bool(d.get("vsync", true))
 	out["shadows_enabled"] = bool(d.get("shadows_enabled", true))
 	out["brightness"] = clampf(float(d.get("brightness", 1.0)), 0.5, 1.5)
+	out["motion_blur"] = bool(d.get("motion_blur", true))
 
 	for key in AUDIO_BUS_SETTING_MAP.keys():
 		out[key] = clampf(float(d.get(key, out[key])), 0.0, 1.0)
@@ -153,6 +158,15 @@ func validate_settings_dict(raw: Variant) -> Dictionary:
 	out["touch_opacity"] = clampf(float(d.get("touch_opacity", 0.85)), 0.3, 1.0)
 	out["left_handed"] = bool(d.get("left_handed", false))
 	out["gamepad_deadzone"] = clampf(float(d.get("gamepad_deadzone", 0.15)), 0.05, 0.45)
+
+	var clean_hud: Dictionary = {}
+	var raw_hud: Variant = d.get("custom_hud_offsets", {})
+	if raw_hud is Dictionary:
+		for k in (raw_hud as Dictionary).keys():
+			var v: Variant = raw_hud[k]
+			if v is Array and (v as Array).size() == 2:
+				clean_hud[String(k)] = [clampf(float(v[0]), -600.0, 600.0), clampf(float(v[1]), -400.0, 400.0)]
+	out["custom_hud_offsets"] = clean_hud
 
 	var valid_binds: Dictionary = _default_action_keycodes.duplicate()
 	var raw_binds: Variant = d.get("keybinds", {})

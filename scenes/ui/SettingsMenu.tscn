@@ -154,6 +154,12 @@ layout_mode = 2
 button_pressed = true
 text = "Real-time Shadows"
 
+[node name="MotionBlurCheck" type="CheckButton" parent="Margin/Panel/RootVBox/SettingsTabs/Graphics/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Speed Motion Blur"
+
 [node name="BrightnessRow" type="HBoxContainer" parent="Margin/Panel/RootVBox/SettingsTabs/Graphics/VBox"]
 layout_mode = 2
 

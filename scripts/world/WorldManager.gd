@@ -29,12 +29,17 @@ signal mohalla_trust_changed(trust_percent: float)
 @onready var _toast_label: Label = %ToastLabel
 @onready var _wanted_label: Label = %WantedLabel
 @onready var _speed_label: Label = %SpeedLabel
+@onready var _gear_label: Label = %GearLabel
+@onready var _speedo_panel: Control = %SpeedometerPanel
+@onready var _minimap: MinimapWidget = %MinimapWidget
+@onready var _motion_blur_rect: ColorRect = %MotionBlurRect
 @onready var _trust_bar: ProgressBar = %MohallaTrustBar
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _flow_bar: ProgressBar = %FlowBar
 @onready var _dor_cooldown_bar: ProgressBar = %DorCooldownBar
 @onready var _dor_status_label: Label = %DorStatusLabel
 @onready var _district_switch_row: HBoxContainer = %DistrictSwitchRow
+@onready var _edit_hud_btn: Button = %EditHudButton
 @onready var _toggle_touch_btn: Button = %ToggleTouchButton
 @onready var _mood_btn: Button = %MoodButton
 @onready var _save_btn: Button = %SaveButton
@@ -47,6 +52,7 @@ var kites_caught: int = 0
 var _toast_timer: float = 0.0
 var _tuntun_nearby: bool = false
 var _extra_vehicle: VehicleController = null
+var _motion_blur_enabled: bool = true
 
 
 func _get_registry() -> Node:
@@ -91,13 +97,36 @@ func show_toast(message: String, duration: float = 2.4) -> void:
 	_toast_timer = duration
 
 
+func _play_ui_click() -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.play_sfx(&"ui_click")
+
+
+func _update_speedometer(veh: VehicleController, kmh: float) -> void:
+	var show_gauge := veh != null and veh.is_occupied
+	if _speedo_panel != null:
+		_speedo_panel.visible = show_gauge
+	if _speed_label != null:
+		_speed_label.text = "%.0f" % kmh if show_gauge else ""
+	if _gear_label != null and show_gauge:
+		_gear_label.text = "GEAR: %s" % veh.get_gear_label()
+
+
 func _ready() -> void:
 	if _player != null and _camera != null:
 		_player.set_camera_rig(_camera)
 		_camera.set_follow_target(_player)
+		if _minimap != null:
+			_minimap.bind_player(_player)
 		if _touch_controls != null:
 			_touch_controls.bind_targets(_player, _camera)
 			_touch_controls.interact_pressed.connect(_perform_interact)
+			_touch_controls.horn_pressed.connect(func() -> void:
+				var veh := _find_occupied_vehicle()
+				if veh != null:
+					veh.honk_horn()
+			)
 
 	if _player != null and _player.health != null:
 		_player.health.health_changed.connect(_on_health_changed)
@@ -115,8 +144,16 @@ func _ready() -> void:
 				am.play_sfx(&"dor_attach")
 		)
 
+	if _edit_hud_btn != null and _touch_controls != null:
+		_edit_hud_btn.pressed.connect(func() -> void:
+			_play_ui_click()
+			if not _touch_controls.visible:
+				_touch_controls.visible = true
+			_touch_controls.set_edit_mode(not _touch_controls.is_edit_mode)
+		)
 	if _toggle_touch_btn != null and _touch_controls != null:
 		_toggle_touch_btn.pressed.connect(func() -> void:
+			_play_ui_click()
 			_touch_controls.visible = not _touch_controls.visible
 		)
 	if _mood_btn != null and _atmosphere != null:
@@ -127,17 +164,25 @@ func _ready() -> void:
 				am.play_sfx(&"diya_chime")
 		)
 		_mood_btn.pressed.connect(func() -> void:
+			_play_ui_click()
 			_atmosphere.cycle_next_mood()
 			show_toast("Atmosphere: %s" % _atmosphere.get_current_mood_label())
 		)
 	if _save_btn != null:
 		_save_btn.pressed.connect(func() -> void:
+			_play_ui_click()
 			save_current_state()
 		)
 	if _pause_btn != null:
-		_pause_btn.pressed.connect(toggle_pause)
+		_pause_btn.pressed.connect(func() -> void:
+			_play_ui_click()
+			toggle_pause()
+		)
 	if _back_btn != null:
-		_back_btn.pressed.connect(_on_back_pressed)
+		_back_btn.pressed.connect(func() -> void:
+			_play_ui_click()
+			_on_back_pressed()
+		)
 
 	if _pause_menu != null:
 		_pause_menu.restart_checkpoint_requested.connect(func() -> void:
@@ -198,8 +243,11 @@ func _ready() -> void:
 		)
 	if _motorcycle != null:
 		_motorcycle.speed_changed.connect(func(kmh: float) -> void:
-			if _speed_label != null:
-				_speed_label.text = "%.0f km/h" % kmh if _motorcycle.is_occupied else ""
+			if _motorcycle.is_occupied:
+				_update_speedometer(_motorcycle, kmh)
+		)
+		_motorcycle.driver_exited.connect(func(_v: VehicleController) -> void:
+			_update_speedometer(null, 0.0)
 		)
 
 	var cfg_mgr := _get_settings_manager()
@@ -233,6 +281,9 @@ func _ready() -> void:
 		_player.health.current_health = clampf(loaded_hp, 1.0, _player.health.max_health)
 		_on_health_changed(_player.health.current_health, _player.health.max_health)
 	_apply_user_settings()
+	var am_start := get_node_or_null("/root/AudioManager")
+	if am_start != null:
+		am_start.play_optional_ambience(&"city_ambience")
 
 
 func _process(delta: float) -> void:
@@ -242,6 +293,24 @@ func _process(delta: float) -> void:
 			_toast_label.visible = false
 	_check_runaway_kites()
 	_update_compass_and_prompt()
+	_update_motion_blur(delta)
+
+
+func _update_motion_blur(delta: float) -> void:
+	if _motion_blur_rect == null or not _motion_blur_enabled:
+		return
+	var mat := _motion_blur_rect.material as ShaderMaterial
+	if mat == null:
+		return
+	var spd_kmh := 0.0
+	var veh := _find_occupied_vehicle()
+	if veh != null:
+		spd_kmh = Vector2(veh.velocity.x, veh.velocity.z).length() * 3.6
+	elif _player != null:
+		spd_kmh = _player.get_speed_kmh()
+	var target_blur := clampf((spd_kmh - 24.0) / 56.0, 0.0, 0.85)
+	var cur := float(mat.get_shader_parameter("blur_strength"))
+	mat.set_shader_parameter("blur_strength", lerpf(cur, target_blur, clampf(8.0 * delta, 0.0, 1.0)))
 
 
 func _check_runaway_kites() -> void:
@@ -321,6 +390,9 @@ func _apply_user_settings() -> void:
 		return
 	if _hud_layer != null:
 		_hud_layer.visible = bool(cfg.get_value("show_hud", true))
+	_motion_blur_enabled = bool(cfg.get_value("motion_blur", true))
+	if _motion_blur_rect != null:
+		_motion_blur_rect.visible = _motion_blur_enabled
 	var tscale := float(cfg.get_value("text_scale", 1.0))
 	if _mission_banner != null:
 		_mission_banner.add_theme_font_size_override(&"font_size", int(round(15.0 * tscale)))
@@ -389,6 +461,8 @@ func load_district(district_id: StringName) -> bool:
 		_spawn_district_enemies(spawn_pos)
 	if _camera != null and _player != null:
 		_camera.set_follow_target(_player)
+	if _minimap != null and _player != null:
+		_minimap.bind_player(_player)
 
 	if _district_label != null:
 		_district_label.text = "%s — %s" % [info["display_name"], info["subtitle"]]
@@ -475,8 +549,11 @@ func _spawn_district_extra_vehicle(district_id: StringName, spawn_pos: Vector3) 
 		add_child(veh)
 		veh.global_position = spawn_pos + Vector3(-6.0, 0.35, 3.0)
 		veh.speed_changed.connect(func(kmh: float) -> void:
-			if _speed_label != null and veh.is_occupied:
-				_speed_label.text = "%.0f km/h" % kmh
+			if veh.is_occupied:
+				_update_speedometer(veh, kmh)
+		)
+		veh.driver_exited.connect(func(_v: VehicleController) -> void:
+			_update_speedometer(null, 0.0)
 		)
 		_extra_vehicle = veh
 
@@ -512,6 +589,7 @@ func _build_district_switch_buttons() -> void:
 		btn.text = String(info["display_name"]).replace("-Inspired District", "")
 		var did: StringName = info["id"]
 		btn.pressed.connect(func() -> void:
+			_play_ui_click()
 			var r := _get_registry()
 			var gm := _get_game_manager()
 			if r != null and gm != null and did != r.active_district_id:

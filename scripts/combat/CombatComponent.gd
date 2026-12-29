@@ -101,4 +101,7 @@ func _check_melee_hits(facing: Vector3, damage: float) -> void:
 				continue
 		if target.has_method(&"take_combat_damage"):
 			target.call(&"take_combat_damage", damage, _owner_body.global_position)
+			var am := _owner_body.get_node_or_null("/root/AudioManager")
+			if am != null:
+				am.play_sfx(&"melee_hit")
 			hit_landed.emit(target, damage)

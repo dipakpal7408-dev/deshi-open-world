@@ -1,16 +1,45 @@
 class_name StylizedMaterialKit
 extends RefCounted
-## Generates lightweight cached procedural PBR materials for stylized low-poly districts.
-## Adds rich surface detail (ghat masonry, Lucknow plaster, Noida glass windows, asphalt,
-## corrugated metal, and grass) with zero external texture files and zero APK bloat.
+## Generates cached procedural PBR materials with albedo, normal, roughness, and emissive maps,
+## plus planar-reflection river water and wet-road shader materials. Zero external texture bloat.
 
 static var _cache: Dictionary = {}
+static var _water_shader: Shader = null
+static var _wet_road_shader: Shader = null
+
+
+static func clear_cache() -> void:
+	_cache.clear()
 
 
 static func apply_to_district(district: Node3D, district_id: StringName) -> void:
 	if district == null:
 		return
 	_walk_and_apply(district, district_id)
+
+
+static func set_world_wetness(wetness: float, sky_tint: Color) -> void:
+	if _cache.has(&"asphalt_wet"):
+		var sm := _cache[&"asphalt_wet"] as ShaderMaterial
+		if sm != null:
+			sm.set_shader_parameter("wetness", clampf(wetness, 0.0, 1.0))
+			sm.set_shader_parameter("sky_tint", sky_tint)
+	if _cache.has(&"river_water"):
+		var wm := _cache[&"river_water"] as ShaderMaterial
+		if wm != null:
+			wm.set_shader_parameter("sky_reflect_color", sky_tint)
+
+
+static func set_night_emission_strength(strength: float) -> void:
+	var s := clampf(strength, 0.15, 2.6)
+	if _cache.has(&"glass_tower"):
+		var gm := _cache[&"glass_tower"] as StandardMaterial3D
+		if gm != null:
+			gm.emission_energy_multiplier = s
+	if _cache.has(&"heritage_stone"):
+		var hm := _cache[&"heritage_stone"] as StandardMaterial3D
+		if hm != null:
+			hm.emission_energy_multiplier = maxf(0.0, (s - 0.5) * 0.45)
 
 
 static func _walk_and_apply(node: Node, district_id: StringName) -> void:
@@ -24,55 +53,110 @@ static func _walk_and_apply(node: Node, district_id: StringName) -> void:
 		_walk_and_apply(child, district_id)
 
 
-static func _pick_material(node_name: String, district_id: StringName) -> StandardMaterial3D:
+static func _pick_material(node_name: String, district_id: StringName) -> Material:
 	var n := node_name.to_lower()
-	if n.contains("river") or n.contains("kite") or n.contains("boat"):
+	if n.contains("kite") or n.contains("boat") or n.contains("stripe") or n.contains("divider"):
 		return null
-	if n.contains("park"):
+	if n.contains("river") or n.contains("water"):
+		return get_material(&"river_water")
+	if n.contains("park") or n.contains("grass"):
 		return get_material(&"grass")
 	if n.contains("expressway") or n.contains("flyover") or n.contains("ground"):
-		if district_id == &"noida" or district_id == &"residential" or district_id == &"industrial":
-			return get_material(&"asphalt")
+		if district_id in [&"noida", &"residential", &"industrial"]:
+			return get_material(&"asphalt_wet")
 	if n.contains("tower") and district_id == &"noida":
 		return get_material(&"glass_tower")
-	if n.contains("warehouse"):
+	if n.contains("warehouse") or n.contains("metal"):
 		return get_material(&"corrugated_metal")
-	if district_id == &"varanasi" and (n.contains("mesh") or n.contains("ghat") or n.contains("city")):
+	if district_id == &"varanasi" and (n.contains("mesh") or n.contains("ghat") or n.contains("city") or n.contains("shikhara")):
 		return get_material(&"sandstone")
-	if district_id == &"lucknow" and (n.contains("mesh") or n.contains("courtyard") or n.contains("bridge")):
+	if district_id == &"lucknow" and (n.contains("mesh") or n.contains("courtyard") or n.contains("bridge") or n.contains("arch") or n.contains("minaret")):
 		return get_material(&"heritage_stone")
 	return null
 
 
-static func get_material(kind: StringName) -> StandardMaterial3D:
+static func get_material(kind: StringName) -> Material:
 	if _cache.has(kind):
 		return _cache[kind]
+
+	if kind == &"river_water":
+		if _water_shader == null:
+			_water_shader = load("res://shaders/planar_water.gdshader") as Shader
+		if _water_shader != null:
+			var sm := ShaderMaterial.new()
+			sm.shader = _water_shader
+			_cache[kind] = sm
+			return sm
+
+	if kind == &"asphalt_wet":
+		if _wet_road_shader == null:
+			_wet_road_shader = load("res://shaders/wet_road.gdshader") as Shader
+		if _wet_road_shader != null:
+			var wm := ShaderMaterial.new()
+			wm.shader = _wet_road_shader
+			_cache[kind] = wm
+			return wm
+
 	var mat := StandardMaterial3D.new()
 	match kind:
 		&"sandstone":
-			mat.albedo_texture = _make_brick_texture(Color(0.82, 0.62, 0.42), Color(0.64, 0.42, 0.26), 16)
-			mat.roughness = 0.85
-			mat.uv1_scale = Vector3(3, 3, 1)
+			var tex_set := _make_brick_pbr(Color(0.84, 0.63, 0.42), Color(0.58, 0.37, 0.22), 16, 0.86)
+			mat.albedo_texture = tex_set["albedo"]
+			mat.normal_enabled = true
+			mat.normal_scale = 0.85
+			mat.normal_texture = tex_set["normal"]
+			mat.roughness_texture = tex_set["roughness"]
+			mat.roughness = 0.9
+			mat.uv1_scale = Vector3(4, 4, 1)
 		&"heritage_stone":
-			mat.albedo_texture = _make_brick_texture(Color(0.92, 0.84, 0.68), Color(0.76, 0.64, 0.46), 32)
-			mat.roughness = 0.8
-			mat.uv1_scale = Vector3(2, 2, 1)
+			var tex_set := _make_brick_pbr(Color(0.93, 0.85, 0.69), Color(0.74, 0.62, 0.44), 32, 0.78)
+			mat.albedo_texture = tex_set["albedo"]
+			mat.normal_enabled = true
+			mat.normal_scale = 0.7
+			mat.normal_texture = tex_set["normal"]
+			mat.roughness_texture = tex_set["roughness"]
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.78, 0.42)
+			mat.emission_energy_multiplier = 0.08
+			mat.roughness = 0.82
+			mat.uv1_scale = Vector3(3, 3, 1)
 		&"glass_tower":
-			mat.albedo_texture = _make_window_grid_texture(Color(0.14, 0.24, 0.36), Color(0.56, 0.78, 0.94), Color(0.96, 0.84, 0.56))
-			mat.metallic = 0.48
+			var g_set := _make_window_grid_pbr(Color(0.12, 0.22, 0.34), Color(0.52, 0.76, 0.94), Color(1.0, 0.86, 0.56))
+			mat.albedo_texture = g_set["albedo"]
+			mat.normal_enabled = true
+			mat.normal_scale = 0.65
+			mat.normal_texture = g_set["normal"]
+			mat.roughness_texture = g_set["roughness"]
+			mat.emission_enabled = true
+			mat.emission_texture = g_set["emission"]
+			mat.emission_energy_multiplier = 0.75
+			mat.metallic = 0.58
 			mat.roughness = 0.22
 			mat.uv1_scale = Vector3(2, 4, 1)
 		&"asphalt":
-			mat.albedo_texture = _make_speckle_texture(Color(0.18, 0.20, 0.23), 0.05)
+			var a_set := _make_speckle_pbr(Color(0.17, 0.19, 0.22), 0.055, 0.90)
+			mat.albedo_texture = a_set["albedo"]
+			mat.normal_enabled = true
+			mat.normal_scale = 0.55
+			mat.normal_texture = a_set["normal"]
+			mat.roughness_texture = a_set["roughness"]
 			mat.roughness = 0.92
 			mat.uv1_scale = Vector3(6, 6, 1)
 		&"corrugated_metal":
-			mat.albedo_texture = _make_striped_texture(Color(0.42, 0.36, 0.32), Color(0.32, 0.28, 0.25), 8)
-			mat.metallic = 0.38
-			mat.roughness = 0.58
+			var m_set := _make_striped_pbr(Color(0.42, 0.36, 0.32), Color(0.30, 0.26, 0.24), 8, 0.52)
+			mat.albedo_texture = m_set["albedo"]
+			mat.normal_enabled = true
+			mat.normal_scale = 0.9
+			mat.normal_texture = m_set["normal"]
+			mat.metallic = 0.45
+			mat.roughness = 0.56
 			mat.uv1_scale = Vector3(3, 2, 1)
 		&"grass":
-			mat.albedo_texture = _make_speckle_texture(Color(0.24, 0.54, 0.26), 0.08)
+			var gr_set := _make_speckle_pbr(Color(0.24, 0.54, 0.26), 0.085, 0.96)
+			mat.albedo_texture = gr_set["albedo"]
+			mat.normal_enabled = true
+			mat.normal_scale = 0.5
+			mat.normal_texture = gr_set["normal"]
 			mat.roughness = 0.95
 			mat.uv1_scale = Vector3(4, 4, 1)
 		_:
@@ -81,58 +165,124 @@ static func get_material(kind: StringName) -> StandardMaterial3D:
 	return mat
 
 
-static func _make_brick_texture(base: Color, mortar: Color, row_h: int) -> ImageTexture:
-	var sz := 128
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+static func _height_to_normal(height_img: Image, strength: float = 2.0) -> ImageTexture:
+	var w := height_img.get_width()
+	var h := height_img.get_height()
+	var nimg := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var ym := (y - 1 + h) % h
+		var yp := (y + 1) % h
+		for x in range(w):
+			var xm := (x - 1 + w) % w
+			var xp := (x + 1) % w
+			var dx := (height_img.get_pixel(xp, y).r - height_img.get_pixel(xm, y).r) * strength
+			var dy := (height_img.get_pixel(x, yp).r - height_img.get_pixel(x, ym).r) * strength
+			var n := Vector3(-dx, -dy, 1.0).normalized()
+			nimg.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5, 1.0))
+	return ImageTexture.create_from_image(nimg)
+
+
+static func _make_brick_pbr(base: Color, mortar: Color, row_h: int, base_rough: float) -> Dictionary:
+	var sz := 256
+	var albedo := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var height := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var rough := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	for y in range(sz):
 		var row := int(y / row_h)
-		var is_h_mortar := (y % row_h) < 2
-		var offset := (row % 2) * 16
+		var is_h_mortar := (y % row_h) < 3
+		var offset := (row % 2) * 24
 		for x in range(sz):
-			var is_v_mortar := ((x + offset) % 32) < 2
-			var jitter := float(((x * 37 + y * 17) % 11) - 5) * 0.008
-			var c := mortar if (is_h_mortar or is_v_mortar) else base.lightened(jitter)
-			img.set_pixel(x, y, c)
-	return ImageTexture.create_from_image(img)
+			var is_v_mortar := ((x + offset) % 48) < 3
+			var jitter := float(((x * 37 + y * 17) % 13) - 6) * 0.008
+			var is_m := is_h_mortar or is_v_mortar
+			albedo.set_pixel(x, y, mortar if is_m else base.lightened(jitter))
+			var hv := 0.25 if is_m else clampf(0.75 + jitter * 4.0, 0.4, 1.0)
+			height.set_pixel(x, y, Color(hv, hv, hv, 1.0))
+			var rv := 0.96 if is_m else clampf(base_rough + jitter * 1.8, 0.5, 1.0)
+			rough.set_pixel(x, y, Color(rv, rv, rv, 1.0))
+	albedo.generate_mipmaps()
+	return {
+		"albedo": ImageTexture.create_from_image(albedo),
+		"normal": _height_to_normal(height, 2.2),
+		"roughness": ImageTexture.create_from_image(rough),
+	}
 
 
-static func _make_window_grid_texture(frame: Color, glass: Color, warm_lit: Color) -> ImageTexture:
-	var sz := 128
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+static func _make_window_grid_pbr(frame: Color, glass: Color, warm_lit: Color) -> Dictionary:
+	var sz := 256
+	var albedo := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var height := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var rough := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var emis := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	for y in range(sz):
-		var gy := y % 16
-		var row := int(y / 16)
+		var gy := y % 32
+		var row := int(y / 32)
 		for x in range(sz):
-			var gx := x % 16
-			var col := int(x / 16)
-			if gx < 3 or gy < 4:
-				img.set_pixel(x, y, frame)
+			var gx := x % 32
+			var col := int(x / 32)
+			var is_frame := (gx < 5 or gy < 7)
+			if is_frame:
+				albedo.set_pixel(x, y, frame)
+				height.set_pixel(x, y, Color(0.9, 0.9, 0.9, 1.0))
+				rough.set_pixel(x, y, Color(0.55, 0.55, 0.55, 1.0))
+				emis.set_pixel(x, y, Color(0, 0, 0, 1))
 			else:
-				var lit := ((row * 13 + col * 29) % 7) == 0
-				img.set_pixel(x, y, warm_lit if lit else glass)
-	return ImageTexture.create_from_image(img)
+				var hash_v := (row * 13 + col * 29 + (row * col)) % 7
+				var lit := hash_v == 0 or hash_v == 3
+				var tint := Color(0.75, 0.92, 1.0) if (col % 3 == 0 and lit) else warm_lit
+				albedo.set_pixel(x, y, tint if lit else glass)
+				height.set_pixel(x, y, Color(0.25, 0.25, 0.25, 1.0))
+				rough.set_pixel(x, y, Color(0.10, 0.10, 0.10, 1.0))
+				emis.set_pixel(x, y, tint if lit else Color(0.02, 0.05, 0.09, 1.0))
+	albedo.generate_mipmaps()
+	emis.generate_mipmaps()
+	return {
+		"albedo": ImageTexture.create_from_image(albedo),
+		"normal": _height_to_normal(height, 1.8),
+		"roughness": ImageTexture.create_from_image(rough),
+		"emission": ImageTexture.create_from_image(emis),
+	}
 
 
-static func _make_striped_texture(c1: Color, c2: Color, stripe_w: int) -> ImageTexture:
+static func _make_striped_pbr(c1: Color, c2: Color, stripe_w: int, base_rough: float) -> Dictionary:
 	var sz := 128
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var albedo := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var height := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	for y in range(sz):
 		for x in range(sz):
 			var band := int(x / stripe_w) % 2 == 0
-			img.set_pixel(x, y, c1 if band else c2)
-	return ImageTexture.create_from_image(img)
+			albedo.set_pixel(x, y, c1 if band else c2)
+			var hv := 0.85 if band else 0.35
+			height.set_pixel(x, y, Color(hv, hv, hv, 1.0))
+	albedo.generate_mipmaps()
+	return {
+		"albedo": ImageTexture.create_from_image(albedo),
+		"normal": _height_to_normal(height, 2.4),
+		"roughness": ImageTexture.create_from_image(height),
+	}
 
 
-static func _make_speckle_texture(base: Color, spread: float) -> ImageTexture:
+static func _make_speckle_pbr(base: Color, spread: float, base_rough: float) -> Dictionary:
 	var sz := 128
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var albedo := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var height := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var rough := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	for y in range(sz):
 		for x in range(sz):
 			var h := float(((x * 73856093) ^ (y * 19349663)) & 255) / 255.0 - 0.5
-			img.set_pixel(x, y, Color(
+			albedo.set_pixel(x, y, Color(
 				clampf(base.r + h * spread, 0.0, 1.0),
 				clampf(base.g + h * spread, 0.0, 1.0),
 				clampf(base.b + h * spread, 0.0, 1.0),
 				1.0
 			))
-	return ImageTexture.create_from_image(img)
+			var hv := clampf(0.5 + h * 0.5, 0.0, 1.0)
+			height.set_pixel(x, y, Color(hv, hv, hv, 1.0))
+			var rv := clampf(base_rough + h * 0.14, 0.4, 1.0)
+			rough.set_pixel(x, y, Color(rv, rv, rv, 1.0))
+	albedo.generate_mipmaps()
+	return {
+		"albedo": ImageTexture.create_from_image(albedo),
+		"normal": _height_to_normal(height, 1.6),
+		"roughness": ImageTexture.create_from_image(rough),
+	}

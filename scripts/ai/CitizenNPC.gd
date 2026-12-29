@@ -57,7 +57,8 @@ func _physics_process(delta: float) -> void:
 					dir = dir.normalized()
 					velocity.x = dir.x * walk_speed
 					velocity.z = dir.z * walk_speed
-					look_at(global_position + dir, Vector3.UP)
+					var target_yaw := atan2(-dir.x, -dir.z)
+					rotation.y = lerp_angle(rotation.y, target_yaw, clampf(8.0 * delta, 0.0, 1.0))
 		State.FLEE:
 			_idle_timer -= delta
 			var away := global_position - _danger_source
@@ -66,7 +67,8 @@ func _physics_process(delta: float) -> void:
 				away = away.normalized()
 				velocity.x = away.x * flee_speed
 				velocity.z = away.z * flee_speed
-				look_at(global_position + away, Vector3.UP)
+				var flee_yaw := atan2(-away.x, -away.z)
+				rotation.y = lerp_angle(rotation.y, flee_yaw, clampf(12.0 * delta, 0.0, 1.0))
 			if _idle_timer <= 0.0:
 				state = State.WALK
 

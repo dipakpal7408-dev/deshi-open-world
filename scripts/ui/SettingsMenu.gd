@@ -17,6 +17,7 @@ signal closed
 @onready var _fps_opt: OptionButton = %FpsCapOption
 @onready var _vsync_chk: CheckButton = %VsyncCheck
 @onready var _shadows_chk: CheckButton = %ShadowsCheck
+@onready var _motion_blur_chk: CheckButton = %MotionBlurCheck
 @onready var _brightness_slider: HSlider = %BrightnessSlider
 @onready var _brightness_val: Label = %BrightnessValue
 
@@ -150,6 +151,8 @@ func _connect_signals() -> void:
 		_vsync_chk.toggled.connect(func(on: bool) -> void: _set_setting("vsync", on))
 	if _shadows_chk != null:
 		_shadows_chk.toggled.connect(func(on: bool) -> void: _set_setting("shadows_enabled", on))
+	if _motion_blur_chk != null:
+		_motion_blur_chk.toggled.connect(func(on: bool) -> void: _set_setting("motion_blur", on))
 	if _brightness_slider != null:
 		_brightness_slider.value_changed.connect(func(v: float) -> void:
 			if _brightness_val != null:
@@ -371,6 +374,8 @@ func _refresh_ui_from_settings() -> void:
 		_vsync_chk.set_pressed_no_signal(bool(sm.get_value("vsync", true)))
 	if _shadows_chk != null:
 		_shadows_chk.set_pressed_no_signal(bool(sm.get_value("shadows_enabled", true)))
+	if _motion_blur_chk != null:
+		_motion_blur_chk.set_pressed_no_signal(bool(sm.get_value("motion_blur", true)))
 	if _brightness_slider != null:
 		var br := float(sm.get_value("brightness", 1.0))
 		_brightness_slider.set_value_no_signal(br)

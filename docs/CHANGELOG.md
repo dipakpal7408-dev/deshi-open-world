@@ -2,7 +2,14 @@
 
 All notable changes are tracked per phase and merged into `main`.
 
-## `1.0.0` (29 December 2026) — Phases 1–11 + Character Rig & Material Polish
+## `1.0.0` (29 December 2026) — Phases 1–11 + Character Rig & AAA Open-World Upgrade
+
+### AAA Graphics, Audio, Controls, Vehicles & HUD Upgrade (`v1.0.0`)
+- **Shaders & Lighting (`shaders/`):** Added `hdri_sky.gdshader` (starry night/golden hour/clear day/dusk clouds + sun/moon disc), `planar_water.gdshader` (Fresnel sky reflections & dual ripple normals), `wet_road.gdshader` (puddle sheen synced to weather), `volumetric_beam.gdshader` (lightweight additive Fresnel shafts), and `motion_blur.gdshader` (radial speed blur + subtle vignette toggleable via Settings).
+- **Procedural PBR & GPU Instancing:** Upgraded `StylizedMaterialKit.gd` with albedo, Sobel normal, roughness, and emissive window maps plus `clear_cache()` cleanup. Added `DistrictDetailer.gd` adding `MultiMeshInstance3D` instanced props & landmark architecture upgrades to Varanasi, Lucknow, Noida, Industrial, and Residential (no villages added; existing map layouts preserved).
+- **Vehicles & Audio:** Upgraded `VehicleController.gd` + vehicle scenes with metallic clearcoat PBR paint, 24-segment wheels, wheel spin & steering, suspension pitch/roll, real `SpotLight3D` headlights, braking taillights, `GPUParticles3D` exhaust puffs, gear readout (`R/N/1/2/3/4`), dual-tone horn, engine RPM hum, and bump SFX/camera shake. Expanded `AudioManager.gd` with looping procedural city/monsoon ambience, engine loop, footsteps, jump/land/crouch, melee swing/hit, dor release, and horn SFX.
+- **Controls, NPCs & Modern HUD:** Added crouch mechanic (`X` / Joypad 8 / Touch `CROUCH`), vehicle horn (`H` / Joypad 4 / Touch `HORN`), vehicle chase camera auto-align, BGMI/Free Fire-style drag-to-reposition Touch HUD Edit Mode (`Edit HUD`), live radar `MinimapWidget`, modern translucent `SpeedometerPanel` + `GearLabel`, dark-glass HUD panel styling, smooth `CitizenNPC` turning, and `MotionBlurCheck` in `SettingsMenu`.
+- **Verification:** Added `tests/v1_aaa_upgrade_test.gd` (12 automated test suites total in CI).
 
 ### Character Rig & Smoothness Polish (`v1.0.0`)
 - Upgraded `Veerjaal.tscn` with detailed procedural face (`EyeL`/`EyeR`, iris + pupil, `BrowL`/`BrowR`, `Nose`, `Mouth`, `EarL`/`EarR`), layered hair (`HairCrown`, `HairFringe`, `HairBack`, `SideburnL`/`SideburnR`), neck, belt, shoulder pads, upper/lower arms, palms with 4 fingers + thumb (`HandL`/`HandR`), and thighs/shins/shoes (`FootL`/`FootR`).

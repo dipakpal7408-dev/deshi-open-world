@@ -96,7 +96,7 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "${GITHUB_ENV}"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "${GITHUB_ENV}"
 
-      - name: Run headless smoke tests (Phases 1-11)
+      - name: Run headless smoke tests (Phases 1-11 + v1.0.0 AAA Upgrade)
         run: |
           set -euo pipefail
           /tmp/godot/godot --headless --path . --import --quit || true
@@ -111,6 +111,7 @@ jobs:
           /tmp/godot/godot --headless --path . --script res://tests/phase9_atmosphere_audio_districts_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase10_expansion_qa_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase11_release_audit_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/v1_aaa_upgrade_test.gd
 
       - name: Export Windows Desktop build
         run: |
@@ -156,8 +157,9 @@ jobs:
             - **Android APK (`arm64-v8a`, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk`
             - **Windows PC (`x86_64`, EXE + PCK zipped):** `DESI_OPEN_WORLD_UP-Windows.zip`
             - All 5 Uttar Pradesh-inspired districts (Varanasi, Lucknow, Noida, Industrial, Residential)
-            - Upgraded VEERJAAL character rig (face, eyes with blink, eyebrows, nose, mouth, ears, hair/back hair, neck, arms/forearms, palms with fingers & thumb, thighs/shins/shoes, flowing gamchha scarf)
-            - Procedural district PBR materials (`StylizedMaterialKit`)
+            - Upgraded VEERJAAL character rig (face, eyes with blink, eyebrows, nose, mouth, ears, hair/back hair, neck, arms/forearms, palms with fingers & thumb, thighs/shins/shoes, flowing gamchha scarf, crouch mechanic)
+            - AAA Rendering Upgrade: Procedural PBR maps (albedo/normal/roughness/emissive), GPU instancing (`MultiMeshInstance3D`), HDRI day/night sky shader, volumetric light shafts, planar-style river water & wet-road reflections, ambient & exhaust particles, speed motion blur
+            - Upgraded vehicles (wheel spin/steering, suspension pitch/roll, headlights/taillights, exhaust, horn, engine RPM), procedural audio beds & SFX, live radar minimap, modern speedometer + gear readout, and BGMI/Free Fire-style customizable touch HUD (Edit HUD drag-to-reposition)
             - Offline-first single-player, zero ads, zero loot boxes.
           files: |
             builds/android/DESI_OPEN_WORLD_UP.apk
