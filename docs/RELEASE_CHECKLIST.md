@@ -1,21 +1,20 @@
 # Release Gate Checklist (Android Play Store + Windows PC)
 
-## Technical & Store Compliance
-- [ ] **Target API Level:** `target_sdk >= 36` configured and verified in Play Console.
-- [ ] **16 KB Memory Pages:** APK/AAB native `.so` alignment verified for 16 KB page-size compliance (mandatory from 1 February 2027).
-- [ ] **Architecture:** `arm64-v8a` included and tested on physical Android hardware.
-- [ ] **Size Budget:** Android vertical slice <= 120 MB; full release download <= 150 MB.
-- [ ] **Signing:** Release keystore stored only in GitHub Actions secrets or offline secure storage (never in repo).
-- [ ] **Android App Bundle (`.aab`):** Exported and tested via Play Console Internal Testing track.
-- [ ] **Windows Build:** Exported and verified on a clean Windows test machine.
+## Automated / In-Repo Complete (`1.0.0-rc1`)
+- [x] **Target API Level:** `target_sdk="36"` configured in `export_presets.cfg` and verified by `phase11_release_audit_test.gd`.
+- [x] **Architecture:** `arm64-v8a=true` configured.
+- [x] **Permissions & Privacy:** `permissions/internet=false`, `permissions/access_network_state=false`, zero third-party ad/analytics SDKs.
+- [x] **Export Exclusions:** `exclude_filter="docs/*,tests/*"` configured to keep APK/EXE lean.
+- [x] **No Secrets in Repo:** Automated secret/keystore scan clean; `.gitignore` blocks `*.keystore`, `*.jks`, `.env`, `export_credentials.cfg`.
+- [x] **Asset License Register:** `docs/ASSET_LICENSES.csv` verified with all shipped in-repo assets.
+- [x] **Full Play Store Docs Drafted:** `PRIVACY_POLICY.md`, `PRIVACY_DATA_MAP.md`, `PLAY_STORE_LISTING.md`, `SECURITY_AND_COMPLIANCE_AUDIT.md`, `PERFORMANCE_REPORT.md`, `AUDIO_VO_GUIDE.md`, `CHANGELOG.md`, `BUILD_AND_EXPORT.md`, `TEST_PLAN.md`, `GAME_DESIGN.md`.
+- [x] **Automated QA:** Phases 1–11 headless test suites pass on Godot 4.8 stable.
 
-## Privacy, Security & Legal
-- [ ] `docs/ASSET_LICENSES.csv` complete for 100% of shipped models, textures, audio, Hindi VO, fonts, and UI icons.
-- [ ] `docs/PRIVACY_POLICY.md` hosted at a public HTTPS URL and linked in Play Console.
-- [ ] `docs/PLAY_STORE_LISTING.md` Data Safety & IARC Content Rating verified against final SDKs/permissions.
-- [ ] IP India trademark search (`tmrsearch.ipindia.gov.in`) and Google Play store conflict check completed.
-- [ ] No hardcoded secrets, API keys, or unnecessary Android permissions.
-
-## Quality & Performance
-- [ ] Performance report recorded on real mid-range Android device (60 FPS target; >= 30 FPS minimum on low-end).
-- [ ] Zero critical gameplay blockers, crashes, or broken resource paths.
+## Owner / Pre-Launch Manual Gates (Required Before Public Store Upload)
+- [ ] **Godot Export Templates & CI Artifacts:** Run GitHub Actions `Build and Smoke Test` workflow (or install Godot 4.8 templates locally) to measure exact Windows EXE & Android APK sizes (<= 120 MB / <= 150 MB).
+- [ ] **16 KB Memory Pages:** Verify final `.aab`/`.apk` native `.so` alignment for 16 KB page-size compliance (mandatory from 1 February 2027).
+- [ ] **Release Signing & AAB:** Sign release `.aab` with offline keystore or GitHub Actions secrets and test on Play Console Internal Testing track.
+- [ ] **Physical Device Profiling:** Record real mid-range & low-end Android FPS, 1% low, and memory in `docs/PERFORMANCE_REPORT.md`.
+- [ ] **Commissioned Art / Hindi VO (Optional Upgrade):** Replace procedural hero/props with licensed rigged `.glb` and record licensed Hindi VO `.ogg` per `docs/AUDIO_VO_GUIDE.md`, updating `docs/ASSET_LICENSES.csv`.
+- [ ] **Privacy Policy Hosting:** Host `docs/PRIVACY_POLICY.md` at a public HTTPS URL and link it in Play Console.
+- [ ] **Trademark Check:** Search IP India (`tmrsearch.ipindia.gov.in`) and Google Play before public branding launch.

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="DESI OPEN WORLD: UTTAR PRADESH"
 config/description="Fresh 3D open-world action-adventure set in Uttar Pradesh-inspired districts (Varanasi, Lucknow, Noida) starring original hero VEERJAAL with Dor Shakti traversal."
-config/version="0.1.0-phase1"
+config/version="1.0.0"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
@@ -25,6 +25,9 @@ buses/default_bus_layout="res://resources/audio/default_bus_layout.tres"
 
 GameManager="*res://scripts/core/GameManager.gd"
 DistrictRegistry="*res://scripts/core/DistrictRegistry.gd"
+SaveManager="*res://scripts/save_system/SaveManager.gd"
+SettingsManager="*res://scripts/settings/SettingsManager.gd"
+AudioManager="*res://scripts/audio/AudioManager.gd"
 
 [display]
 
@@ -117,6 +120,18 @@ camera_aim={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":67,"physical_keycode":0,"key_label":0,"unicode":99,"location":0,"echo":false,"script":null)
 , Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":3,"canceled":false,"pressed":false,"double_click":false,"script":null)
+]
+}
+crouch={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":88,"physical_keycode":0,"key_label":0,"unicode":120,"location":0,"echo":false,"script":null)
+, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":8,"pressure":0.0,"pressed":false,"script":null)
+]
+}
+horn={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":72,"physical_keycode":0,"key_label":0,"unicode":104,"location":0,"echo":false,"script":null)
+, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":4,"pressure":0.0,"pressed":false,"script":null)
 ]
 }
 

@@ -36,6 +36,26 @@ const DISTRICTS: Dictionary = {
 		"phase_target": "Phase 9 (World Expansion)",
 		"unlocked": true,
 	},
+	&"industrial": {
+		"id": &"industrial",
+		"display_name": "Industrial District",
+		"subtitle": "Warehouses, Service Roads & Depots",
+		"scene_path": "res://scenes/world/districts/IndustrialDistrict.tscn",
+		"approx_size_m": Vector2(450.0, 450.0),
+		"mood": "Factories, warehouses, service roads and fictional hideouts",
+		"phase_target": "Phase 10 (Expansion)",
+		"unlocked": true,
+	},
+	&"residential": {
+		"id": &"residential",
+		"display_name": "Residential District",
+		"subtitle": "Homes, Parks & Community Streets",
+		"scene_path": "res://scenes/world/districts/ResidentialDistrict.tscn",
+		"approx_size_m": Vector2(450.0, 450.0),
+		"mood": "Homes, parks, local shops and non-combat school zones",
+		"phase_target": "Phase 10 (Expansion)",
+		"unlocked": true,
+	},
 }
 
 var active_district_id: StringName = &"varanasi"

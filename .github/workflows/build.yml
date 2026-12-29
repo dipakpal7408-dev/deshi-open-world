@@ -1,12 +1,19 @@
 name: Build and Smoke Test
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   GODOT_VERSION: "4.8-stable"
+  GODOT_TEMPLATES_DIR: "4.8.stable"
   ANDROID_BUDGET_MB: 120
+  RELEASE_TAG: "v1.0.0"
 
 jobs:
   smoke-test-and-export:
@@ -15,34 +22,113 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+      - name: Set up Java 17 for Android export
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Download and install Godot 4.8-stable binary
         run: |
-          mkdir -p /tmp/godot ~/.local/share/godot/export_templates/4.8.stable
-          curl -fsSL -o /tmp/godot/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q /tmp/godot/godot.zip -d /tmp/godot
-          mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /tmp/godot/godot
+          set -euo pipefail
+          mkdir -p /tmp/godot/bin
+          curl -fSL --retry 3 -o /tmp/godot/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q -o /tmp/godot/godot.zip -d /tmp/godot/bin
+          GODOT_BIN="$(find /tmp/godot/bin -maxdepth 2 -type f -name 'Godot*' | head -n 1)"
+          if [ -z "${GODOT_BIN}" ]; then
+            echo "ERROR: Could not locate Godot binary inside zip"
+            ls -la /tmp/godot/bin
+            exit 1
+          fi
+          mv "${GODOT_BIN}" /tmp/godot/godot
           chmod +x /tmp/godot/godot
+          rm -f /tmp/godot/godot.zip
+          /tmp/godot/godot --version
 
-          curl -fsSL -o /tmp/godot/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
-          mv /tmp/godot/tpl/templates/* ~/.local/share/godot/export_templates/4.8.stable/
-
-      - name: Run headless smoke tests
+      - name: Download and install Godot 4.8 export templates (Windows + Android)
         run: |
-          /tmp/godot/godot --headless --path . --import || true
+          set -euo pipefail
+          TEMPLATE_DEST="${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}"
+          mkdir -p "${TEMPLATE_DEST}" /tmp/godot/tpl
+          curl -fSL --retry 3 -o /tmp/godot/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q -o /tmp/godot/templates.tpz \
+            "templates/version.txt" \
+            "templates/windows_release_x86_64.exe" \
+            "templates/windows_release_x86_64_console.exe" \
+            "templates/windows_debug_x86_64.exe" \
+            "templates/android_debug.apk" \
+            "templates/android_release.apk" \
+            -d /tmp/godot/tpl || unzip -q -o /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* "${TEMPLATE_DEST}/"
+          rm -f /tmp/godot/templates.tpz
+          rm -rf /tmp/godot/tpl
+          ls -lh "${TEMPLATE_DEST}"
+
+      - name: Configure Android SDK and debug keystore for Godot
+        run: |
+          set -euo pipefail
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using ANDROID_HOME=${SDK_PATH}"
+          echo "Using JAVA_HOME=${JAVA_HOME}"
+          ls -la "${SDK_PATH}" || true
+          ls -la "${SDK_PATH}/build-tools" || true
+          ls -la "${SDK_PATH}/platforms" || true
+          mkdir -p "${HOME}/.config/godot" "${HOME}/.android"
+          if [ ! -f "${HOME}/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "${HOME}/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          # Ensure Godot sees valid Android editor settings without leading spaces
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' \
+            "${JAVA_HOME}" "${SDK_PATH}" "${HOME}" > "${HOME}/.config/godot/editor_settings-4.8.tres"
+          # Also seed default Godot 4 config copy if runner uses XDG_CONFIG_HOME
+          if [ -n "${XDG_CONFIG_HOME:-}" ] && [ "${XDG_CONFIG_HOME}" != "${HOME}/.config" ]; then
+            mkdir -p "${XDG_CONFIG_HOME}/godot"
+            cp "${HOME}/.config/godot/editor_settings-4.8.tres" "${XDG_CONFIG_HOME}/godot/editor_settings-4.8.tres"
+          fi
+          cat "${HOME}/.config/godot/editor_settings-4.8.tres"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${HOME}/.android/debug.keystore" >> "${GITHUB_ENV}"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "${GITHUB_ENV}"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "${GITHUB_ENV}"
+
+      - name: Run headless smoke tests (Phases 1-11 + v1.0.0 AAA Upgrade)
+        run: |
+          set -euo pipefail
+          /tmp/godot/godot --headless --path . --import --quit || true
           /tmp/godot/godot --headless --path . --script res://tests/smoke_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase2_player_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase3_dor_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase4_districts_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase5_combat_ai_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase6_missions_save_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase7_vehicles_police_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase8_ui_settings_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase9_atmosphere_audio_districts_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase10_expansion_qa_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase11_release_audit_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/v1_aaa_upgrade_test.gd
 
       - name: Export Windows Desktop build
         run: |
+          set -euo pipefail
           mkdir -p builds/windows
           /tmp/godot/godot --headless --path . --export-release "Windows Desktop" builds/windows/DESI_OPEN_WORLD_UP.exe
           ls -lh builds/windows/
+          (cd builds/windows && zip -q -r ../DESI_OPEN_WORLD_UP-Windows.zip .)
+          ls -lh builds/DESI_OPEN_WORLD_UP-Windows.zip
 
       - name: Export Android debug APK
+        id: android_export
         run: |
+          set -euo pipefail
           mkdir -p builds/android
           /tmp/godot/godot --headless --path . --export-debug "Android" builds/android/DESI_OPEN_WORLD_UP.apk
+          test -f builds/android/DESI_OPEN_WORLD_UP.apk
           APK_BYTES=$(stat -c%s builds/android/DESI_OPEN_WORLD_UP.apk)
           APK_MB=$((APK_BYTES / 1048576))
           echo "Android APK size: ${APK_MB} MB (budget: ${ANDROID_BUDGET_MB} MB)"
@@ -50,11 +136,33 @@ jobs:
             echo "ERROR: Android APK exceeds ${ANDROID_BUDGET_MB} MB budget!"
             exit 1
           fi
+          ls -lh builds/android/DESI_OPEN_WORLD_UP.apk
 
       - name: Upload Windows and Android artifacts
         uses: actions/upload-artifact@v4
         with:
           name: desi-open-world-up-builds
           path: |
-            builds/windows/
+            builds/DESI_OPEN_WORLD_UP-Windows.zip
             builds/android/DESI_OPEN_WORLD_UP.apk
+
+      - name: Publish direct download GitHub Release (v1.0.0)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "DESI OPEN WORLD: UTTAR PRADESH v1.0.0"
+          body: |
+            **DESI OPEN WORLD: UTTAR PRADESH — v1.0.0** (Godot 4.8, Mobile Renderer)
+            - **Android APK (`arm64-v8a`, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk`
+            - **Windows PC (`x86_64`, EXE + PCK zipped):** `DESI_OPEN_WORLD_UP-Windows.zip`
+            - All 5 Uttar Pradesh-inspired districts (Varanasi, Lucknow, Noida, Industrial, Residential)
+            - Upgraded VEERJAAL character rig (face, eyes with blink, eyebrows, nose, mouth, ears, hair/back hair, neck, arms/forearms, palms with fingers & thumb, thighs/shins/shoes, flowing gamchha scarf, crouch mechanic)
+            - AAA Rendering Upgrade: Procedural PBR maps (albedo/normal/roughness/emissive), GPU instancing (`MultiMeshInstance3D`), HDRI day/night sky shader, volumetric light shafts, planar-style river water & wet-road reflections, ambient & exhaust particles, speed motion blur
+            - Upgraded vehicles (wheel spin/steering, suspension pitch/roll, headlights/taillights, exhaust, horn, engine RPM), procedural audio beds & SFX, live radar minimap, modern speedometer + gear readout, and BGMI/Free Fire-style customizable touch HUD (Edit HUD drag-to-reposition)
+            - Offline-first single-player, zero ads, zero loot boxes.
+          files: |
+            builds/android/DESI_OPEN_WORLD_UP.apk
+            builds/DESI_OPEN_WORLD_UP-Windows.zip
+          overwrite_files: true
+          make_latest: "true"
