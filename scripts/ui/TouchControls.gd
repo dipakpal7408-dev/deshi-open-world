@@ -1,9 +1,11 @@
 class_name TouchControls
 extends CanvasLayer
-## Customizable Android touch HUD: virtual joystick, look pad, and action cluster
-## (JUMP, SPRINT, DOR, GLIDE, ATK, DODGE, USE). Honors SettingsManager scale, opacity, and handedness.
+## BGMI/Free Fire-style customizable Android touch HUD:
+## virtual joystick, look pad, circular action cluster (JUMP, SPRINT, CROUCH, DOR, GLIDE, ATK, DODGE, USE, HORN),
+## and drag-to-reposition Edit Mode persisted via SettingsManager.
 
 signal interact_pressed
+signal horn_pressed
 
 @export var player_path: NodePath
 @export var camera_path: NodePath
@@ -14,11 +16,16 @@ signal interact_pressed
 @onready var _action_cluster: Control = %ActionCluster
 @onready var _jump_btn: Button = %TouchJumpButton
 @onready var _sprint_btn: Button = %TouchSprintButton
+@onready var _crouch_btn: Button = %TouchCrouchButton
 @onready var _dor_btn: Button = %TouchDorButton
 @onready var _glide_btn: Button = %TouchGlideButton
 @onready var _atk_btn: Button = %TouchAttackButton
 @onready var _dodge_btn: Button = %TouchDodgeButton
 @onready var _use_btn: Button = %TouchUseButton
+@onready var _horn_btn: Button = %TouchHornButton
+@onready var _edit_bar: HBoxContainer = %HudEditBar
+@onready var _edit_save_btn: Button = %HudEditSaveButton
+@onready var _edit_reset_btn: Button = %HudEditResetButton
 @onready var _look_pad: Control = %LookPad
 
 var _player: VeerjaalController = null
@@ -26,29 +33,48 @@ var _camera: ThirdPersonCamera = null
 var _joy_touch_id: int = -1
 var _look_touch_id: int = -1
 var is_left_handed: bool = false
+var is_edit_mode: bool = false
+var _dragging_btn: Control = null
+var _drag_offset: Vector2 = Vector2.ZERO
+var _default_positions: Dictionary = {}
+var _customizable_controls: Array[Control] = []
 
 
 func _ready() -> void:
 	_player = get_node_or_null(player_path) as VeerjaalController
 	_camera = get_node_or_null(camera_path) as ThirdPersonCamera
+
+	_customizable_controls = [
+		_jump_btn, _sprint_btn, _crouch_btn, _dor_btn,
+		_glide_btn, _atk_btn, _dodge_btn, _use_btn, _horn_btn,
+	]
+	for ctrl in _customizable_controls:
+		if ctrl != null:
+			_default_positions[ctrl.name] = ctrl.position
+
 	if _jump_btn != null:
 		_jump_btn.button_down.connect(func() -> void:
-			if _player != null:
+			if not is_edit_mode and _player != null:
 				_player.trigger_jump_input()
 		)
 	if _sprint_btn != null:
 		_sprint_btn.toggled.connect(func(pressed: bool) -> void:
-			if _player != null:
+			if not is_edit_mode and _player != null:
 				_player.set_touch_sprint(pressed)
+		)
+	if _crouch_btn != null:
+		_crouch_btn.button_down.connect(func() -> void:
+			if not is_edit_mode and _player != null:
+				_player.toggle_crouch()
 		)
 	if _dor_btn != null:
 		_dor_btn.button_down.connect(func() -> void:
-			if _player != null:
+			if not is_edit_mode and _player != null:
 				_player.trigger_dor_input()
 		)
 	if _glide_btn != null:
 		_glide_btn.button_down.connect(func() -> void:
-			if _player != null:
+			if not is_edit_mode and _player != null:
 				_player.set_touch_glide(true)
 		)
 		_glide_btn.button_up.connect(func() -> void:
@@ -57,18 +83,30 @@ func _ready() -> void:
 		)
 	if _atk_btn != null:
 		_atk_btn.button_down.connect(func() -> void:
-			if _player != null:
+			if not is_edit_mode and _player != null:
 				_player.trigger_attack_input()
 		)
 	if _dodge_btn != null:
 		_dodge_btn.button_down.connect(func() -> void:
-			if _player != null:
+			if not is_edit_mode and _player != null:
 				_player.trigger_dodge_input()
 		)
 	if _use_btn != null:
 		_use_btn.button_down.connect(func() -> void:
-			interact_pressed.emit()
+			if not is_edit_mode:
+				interact_pressed.emit()
 		)
+	if _horn_btn != null:
+		_horn_btn.button_down.connect(func() -> void:
+			if not is_edit_mode:
+				horn_pressed.emit()
+		)
+	if _edit_save_btn != null:
+		_edit_save_btn.pressed.connect(save_custom_layout_and_exit)
+	if _edit_reset_btn != null:
+		_edit_reset_btn.pressed.connect(reset_custom_layout)
+	if _edit_bar != null:
+		_edit_bar.visible = false
 
 	_sync_from_settings()
 	var sm := get_node_or_null("/root/SettingsManager")
@@ -87,6 +125,50 @@ func _sync_from_settings() -> void:
 		float(sm.get_value("touch_opacity", 0.85)),
 		bool(sm.get_value("left_handed", false))
 	)
+	_apply_saved_offsets(sm.get_value("custom_hud_offsets", {}))
+
+
+func set_edit_mode(enabled: bool) -> void:
+	is_edit_mode = enabled
+	_dragging_btn = null
+	if _edit_bar != null:
+		_edit_bar.visible = enabled
+	if enabled:
+		visible = true
+
+
+func save_custom_layout_and_exit() -> void:
+	var offsets: Dictionary = {}
+	for ctrl in _customizable_controls:
+		if ctrl != null and _default_positions.has(ctrl.name):
+			var def_p: Vector2 = _default_positions[ctrl.name]
+			var delta := ctrl.position - def_p
+			offsets[ctrl.name] = [delta.x, delta.y]
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null:
+		sm.set_value("custom_hud_offsets", offsets)
+	set_edit_mode(false)
+
+
+func reset_custom_layout() -> void:
+	for ctrl in _customizable_controls:
+		if ctrl != null and _default_positions.has(ctrl.name):
+			ctrl.position = _default_positions[ctrl.name]
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null:
+		sm.set_value("custom_hud_offsets", {})
+
+
+func _apply_saved_offsets(offsets: Variant) -> void:
+	if not (offsets is Dictionary):
+		return
+	var d := offsets as Dictionary
+	for ctrl in _customizable_controls:
+		if ctrl != null and d.has(ctrl.name) and _default_positions.has(ctrl.name):
+			var arr: Variant = d[ctrl.name]
+			if arr is Array and (arr as Array).size() == 2:
+				var def_p: Vector2 = _default_positions[ctrl.name]
+				ctrl.position = def_p + Vector2(float(arr[0]), float(arr[1]))
 
 
 func apply_layout(scale_factor: float, opacity: float, left_handed: bool) -> void:
@@ -115,11 +197,11 @@ func apply_layout(scale_factor: float, opacity: float, left_handed: bool) -> voi
 			_action_cluster.anchor_left = 0.0
 			_action_cluster.anchor_right = 0.0
 			_action_cluster.offset_left = 36.0
-			_action_cluster.offset_right = 276.0
+			_action_cluster.offset_right = 336.0
 		else:
 			_action_cluster.anchor_left = 1.0
 			_action_cluster.anchor_right = 1.0
-			_action_cluster.offset_left = -276.0
+			_action_cluster.offset_left = -336.0
 			_action_cluster.offset_right = -36.0
 
 
@@ -131,10 +213,31 @@ func bind_targets(player: VeerjaalController, camera: ThirdPersonCamera) -> void
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if is_edit_mode:
+		_handle_edit_drag(event)
+		return
 	if event is InputEventScreenTouch:
 		_handle_touch(event as InputEventScreenTouch)
 	elif event is InputEventScreenDrag:
 		_handle_drag(event as InputEventScreenDrag)
+
+
+func _handle_edit_drag(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				for ctrl in _customizable_controls:
+					if ctrl != null and ctrl.get_global_rect().has_point(mb.position):
+						_dragging_btn = ctrl
+						_drag_offset = ctrl.global_position - mb.position
+						break
+			else:
+				_dragging_btn = null
+	elif event is InputEventMouseMotion and _dragging_btn != null and _action_cluster != null:
+		var mm := event as InputEventMouseMotion
+		var local_pos := (mm.position + _drag_offset) - _action_cluster.global_position
+		_dragging_btn.position = local_pos.clamp(Vector2(-120, -120), Vector2(260, 320))
 
 
 func _handle_touch(ev: InputEventScreenTouch) -> void:

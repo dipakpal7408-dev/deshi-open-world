@@ -27,6 +27,9 @@ var _pitch: float = -0.25
 var _follow_target: Node3D = null
 var _mouse_captured: bool = false
 var _shake_strength: float = 0.0
+var _target_height_offset: float = 1.45
+var _vehicle_mode: bool = false
+var _manual_look_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -39,6 +42,14 @@ func _ready() -> void:
 	if sm != null and sm.has_signal(&"settings_changed"):
 		sm.settings_changed.connect(_sync_from_settings)
 	_apply_rotation()
+
+
+func set_crouch_offset(crouching: bool) -> void:
+	_target_height_offset = 0.92 if crouching else 1.45
+
+
+func set_vehicle_mode(enabled: bool) -> void:
+	_vehicle_mode = enabled
 
 
 func _sync_from_settings() -> void:
@@ -59,7 +70,9 @@ func apply_shake(strength: float) -> void:
 func set_follow_target(target: Node3D) -> void:
 	_follow_target = target
 	if _follow_target != null:
-		global_position = _follow_target.global_position + Vector3(0.0, 1.45, 0.0)
+		global_position = _follow_target.global_position + Vector3(0.0, _target_height_offset, 0.0)
+		if _spring_arm != null and _follow_target is CollisionObject3D:
+			_spring_arm.add_excluded_object((_follow_target as CollisionObject3D).get_rid())
 
 
 func set_mouse_capture(enabled: bool) -> void:
@@ -68,6 +81,8 @@ func set_mouse_capture(enabled: bool) -> void:
 
 
 func apply_look_delta(delta_xy: Vector2) -> void:
+	if delta_xy.length_squared() > 0.00001:
+		_manual_look_timer = 1.6
 	_yaw -= delta_xy.x
 	var y_sign: float = 1.0 if invert_y else -1.0
 	_pitch = clampf(
@@ -93,9 +108,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _manual_look_timer > 0.0:
+		_manual_look_timer = maxf(0.0, _manual_look_timer - delta)
+
 	if _follow_target != null:
-		var desired_pos := _follow_target.global_position + Vector3(0.0, 1.45, 0.0)
+		var height := 1.65 if _vehicle_mode else _target_height_offset
+		var desired_pos := _follow_target.global_position + Vector3(0.0, height, 0.0)
 		global_position = global_position.lerp(desired_pos, clampf(follow_smooth_speed * delta, 0.0, 1.0))
+		# Smooth auto-align behind moving vehicle when user isn't orbiting camera
+		if _vehicle_mode and _manual_look_timer <= 0.0:
+			_yaw = lerp_angle(_yaw, _follow_target.rotation.y, clampf(3.2 * delta, 0.0, 1.0))
+			_apply_rotation()
 
 	# Gamepad right-stick look
 	var joy_x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
@@ -114,13 +137,15 @@ func _physics_process(delta: float) -> void:
 			_camera.v_offset = 0.0
 			_shake_strength = 0.0
 
-	# Aim zoom
-	var is_aiming := Input.is_action_pressed(&"camera_aim")
+	# Aim zoom / vehicle wide view
+	var is_aiming := Input.is_action_pressed(&"camera_aim") and not _vehicle_mode
 	if _spring_arm != null:
-		var target_len := aim_arm_length if is_aiming else default_arm_length
+		var base_len := 7.0 if _vehicle_mode else default_arm_length
+		var target_len := aim_arm_length if is_aiming else base_len
 		_spring_arm.spring_length = lerpf(_spring_arm.spring_length, target_len, clampf(10.0 * delta, 0.0, 1.0))
 	if _camera != null:
-		var target_fov := aim_fov if is_aiming else default_fov
+		var base_fov := 72.0 if _vehicle_mode else default_fov
+		var target_fov := aim_fov if is_aiming else base_fov
 		_camera.fov = lerpf(_camera.fov, target_fov, clampf(10.0 * delta, 0.0, 1.0))
 
 

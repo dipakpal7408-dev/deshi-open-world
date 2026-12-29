@@ -50,11 +50,11 @@ func _ready() -> void:
 		_playback = _anim_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
 
 
-func update_locomotion(horizontal_speed: float, max_run_speed: float, is_on_floor: bool, vertical_velocity: float, delta: float) -> void:
+func update_locomotion(horizontal_speed: float, max_run_speed: float, is_on_floor: bool, vertical_velocity: float, delta: float, is_crouching: bool = false) -> void:
 	var next_state: StringName = &"Idle"
 	if not is_on_floor:
 		next_state = &"Jump" if vertical_velocity > 0.5 else &"Fall"
-	elif horizontal_speed > max_run_speed * 0.65:
+	elif horizontal_speed > max_run_speed * 0.65 and not is_crouching:
 		next_state = &"Run"
 	elif horizontal_speed > 0.35:
 		next_state = &"Walk"
@@ -68,7 +68,7 @@ func update_locomotion(horizontal_speed: float, max_run_speed: float, is_on_floo
 
 	_animate_scarf(horizontal_speed, is_on_floor, delta)
 	_animate_blink(delta)
-	_animate_face_and_hands(horizontal_speed, is_on_floor, delta)
+	_animate_face_and_hands(horizontal_speed, is_on_floor, delta, is_crouching)
 
 
 func trigger_land() -> void:
@@ -110,13 +110,19 @@ func _animate_scarf(horizontal_speed: float, is_on_floor: bool, delta: float) ->
 	_scarf_tail.rotation.z = cos(_scarf_time * 0.72) * deg_to_rad(5.5)
 
 
-func _animate_face_and_hands(horizontal_speed: float, is_on_floor: bool, delta: float) -> void:
-	# Subtle athletic torso lean while running or airborne
+func _animate_face_and_hands(horizontal_speed: float, is_on_floor: bool, delta: float, is_crouching: bool = false) -> void:
+	# Subtle athletic torso lean while running, airborne, or crouching
 	if _torso != null:
 		var target_lean := deg_to_rad(clampf(horizontal_speed * 1.45, 0.0, 14.0))
-		if not is_on_floor:
+		if is_crouching:
+			target_lean = deg_to_rad(22.0)
+		elif not is_on_floor:
 			target_lean = deg_to_rad(10.0)
 		_torso.rotation.x = lerpf(_torso.rotation.x, target_lean, clampf(8.0 * delta, 0.0, 1.0))
+		var root_node := get_parent().get_node_or_null("%BodyRoot") as Node3D
+		if root_node != null:
+			var target_y := -0.34 if is_crouching else 0.0
+			root_node.position.y = lerpf(root_node.position.y, target_y, clampf(10.0 * delta, 0.0, 1.0))
 
 	# Natural subtle head look-around when idle, locked forward when moving
 	if _head != null:

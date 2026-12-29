@@ -9,17 +9,22 @@ size = Vector3(0.75, 1.0, 2.0)
 size = Vector3(0.45, 0.45, 1.7)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_indigo_bike"]
-albedo_color = Color(0.12, 0.16, 0.42, 1)
-metallic = 0.35
-roughness = 0.4
+albedo_color = Color(0.12, 0.16, 0.44, 1)
+metallic = 0.62
+roughness = 0.24
+clearcoat_enabled = true
+clearcoat = 0.85
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_saffron_trim"]
 albedo_color = Color(1, 0.65, 0.05, 1)
+metallic = 0.45
+roughness = 0.28
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
 top_radius = 0.32
 bottom_radius = 0.32
 height = 0.18
+radial_segments = 24
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tire"]
 albedo_color = Color(0.12, 0.12, 0.14, 1)

@@ -8,6 +8,7 @@ signal respawn_triggered(spawn_position: Vector3)
 
 @export var walk_speed: float = 5.5
 @export var sprint_speed: float = 9.8
+@export var crouch_speed: float = 3.1
 @export var acceleration: float = 28.0
 @export var air_acceleration: float = 12.0
 @export var glide_max_fall_speed: float = 3.2
@@ -22,6 +23,7 @@ signal respawn_triggered(spawn_position: Vector3)
 @export var camera_path: NodePath
 
 @onready var _visual_root: Node3D = %BodyRoot
+@onready var _col_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var _animator: VeerjaalRigAnimator = %VeerjaalRigAnimator
 @onready var _dor_origin: Node3D = %DorOrigin
 @onready var _dor_line: MeshInstance3D = %DorLineMesh
@@ -36,8 +38,10 @@ var _camera: ThirdPersonCamera = null
 var _spawn_position: Vector3 = Vector3.ZERO
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
+var _footstep_timer: float = 0.0
 var _was_on_floor: bool = true
 var _is_gliding: bool = false
+var is_crouching: bool = false
 var _touch_move_vector: Vector2 = Vector2.ZERO
 var _touch_sprint: bool = false
 var _touch_glide: bool = false
@@ -88,9 +92,37 @@ func set_touch_glide(active: bool) -> void:
 	_touch_glide = active
 
 
+func toggle_crouch() -> void:
+	set_crouching(not is_crouching)
+
+
+func set_crouching(active: bool) -> void:
+	if is_crouching == active:
+		return
+	is_crouching = active
+	if _col_shape != null and _col_shape.shape is CapsuleShape3D:
+		var cap := _col_shape.shape as CapsuleShape3D
+		cap.height = 1.18 if active else 1.8
+		_col_shape.position.y = 0.59 if active else 0.9
+	if _camera != null:
+		_camera.set_crouch_offset(active)
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.play_sfx(&"crouch")
+
+
+func get_speed_kmh() -> float:
+	return Vector2(velocity.x, velocity.z).length() * 3.6
+
+
 func trigger_jump_input() -> void:
+	if is_crouching:
+		set_crouching(false)
 	if dor != null and dor.is_swinging:
 		velocity += dor.release(true)
+		var am := get_node_or_null("/root/AudioManager")
+		if am != null:
+			am.play_sfx(&"dor_release")
 		return
 	_jump_buffer_timer = jump_buffer_time
 
@@ -100,6 +132,9 @@ func trigger_dor_input() -> void:
 		return
 	if dor.is_swinging:
 		velocity += dor.release(true)
+		var am := get_node_or_null("/root/AudioManager")
+		if am != null:
+			am.play_sfx(&"dor_release")
 	else:
 		dor.try_attach()
 
@@ -108,6 +143,9 @@ func trigger_attack_input() -> void:
 	if combat == null:
 		return
 	var facing := _visual_root.global_transform.basis.z if _visual_root != null else Vector3.FORWARD
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.play_sfx(&"melee_swing")
 	combat.try_attack(facing)
 
 
@@ -129,6 +167,8 @@ func _physics_process(delta: float) -> void:
 		trigger_attack_input()
 	if Input.is_action_just_pressed(&"dodge"):
 		trigger_dodge_input()
+	if Input.is_action_just_pressed(&"crouch"):
+		toggle_crouch()
 
 	if combat != null and combat.is_dodging:
 		var dv := combat.get_dodge_velocity()
@@ -169,6 +209,9 @@ func _physics_process(delta: float) -> void:
 		if not _was_on_floor:
 			if _animator != null:
 				_animator.trigger_land()
+			var am_l := get_node_or_null("/root/AudioManager")
+			if am_l != null:
+				am_l.play_sfx(&"land")
 			if flow != null and flow.combo_count > 0:
 				flow.register_chain_action(&"clean_land", 10.0)
 	else:
@@ -189,13 +232,17 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+		set_crouching(false)
 		velocity.y = jump_velocity
 		_coyote_timer = 0.0
 		_jump_buffer_timer = 0.0
+		var am_j := get_node_or_null("/root/AudioManager")
+		if am_j != null:
+			am_j.play_sfx(&"jump")
 
 	var flow_mult := flow.get_speed_multiplier() if flow != null else 1.0
-	var is_sprinting := Input.is_action_pressed(&"sprint") or _touch_sprint
-	var base_speed := glide_air_speed if _is_gliding else (sprint_speed if is_sprinting else walk_speed)
+	var is_sprinting := (Input.is_action_pressed(&"sprint") or _touch_sprint) and not is_crouching
+	var base_speed := glide_air_speed if _is_gliding else (crouch_speed if is_crouching else (sprint_speed if is_sprinting else walk_speed))
 	var target_speed := base_speed * flow_mult * input_vec.length()
 	var accel := acceleration if on_floor else (air_acceleration * (1.4 if _is_gliding else 1.0))
 
@@ -208,8 +255,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_was_on_floor = on_floor
 
+	# Footstep cadence SFX
+	var h_speed := horiz_vel.length()
+	if is_on_floor() and h_speed > 0.8:
+		var interval := 0.28 if is_sprinting else (0.58 if is_crouching else 0.44)
+		_footstep_timer -= delta
+		if _footstep_timer <= 0.0:
+			_footstep_timer = interval
+			var am_f := get_node_or_null("/root/AudioManager")
+			if am_f != null:
+				am_f.play_sfx(&"footstep_run" if is_sprinting else &"footstep_walk")
+	else:
+		_footstep_timer = 0.08
+
 	if _animator != null:
-		_animator.update_locomotion(horiz_vel.length(), sprint_speed, is_on_floor(), velocity.y, delta)
+		_animator.update_locomotion(h_speed, sprint_speed, is_on_floor(), velocity.y, delta, is_crouching)
 
 
 func _set_gliding(active: bool) -> void:

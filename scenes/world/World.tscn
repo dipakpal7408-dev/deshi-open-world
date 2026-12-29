@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/WorldManager.gd" id="1_wm"]
 [ext_resource type="Script" path="res://scripts/core/PerformanceMonitor.gd" id="2_perf"]
@@ -17,6 +17,41 @@
 [ext_resource type="PackedScene" path="res://scenes/police/FictionalPatrolUnit.tscn" id="15_patrol"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="16_pause"]
 [ext_resource type="Script" path="res://scripts/world/AtmosphereController.gd" id="17_atmos"]
+[ext_resource type="Script" path="res://scripts/ui/MinimapWidget.gd" id="18_minimap"]
+[ext_resource type="Shader" path="res://shaders/motion_blur.gdshader" id="19_mblur"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_card"]
+bg_color = Color(0.045, 0.06, 0.14, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.74, 0.12, 0.65)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_speed_card"]
+bg_color = Color(0.04, 0.065, 0.15, 0.84)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.90, 1.0, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mblur"]
+shader = ExtResource("19_mblur")
+shader_parameter/blur_strength = 0.0
+shader_parameter/vignette_strength = 0.12
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -65,8 +100,32 @@ unique_name_in_owner = true
 [node name="TouchControls" parent="." instance=ExtResource("5_touch")]
 unique_name_in_owner = true
 
+[node name="MotionBlurLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="MotionBlurRect" type="ColorRect" parent="MotionBlurLayer"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_mblur")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="HUD" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
+
+[node name="TopPanelBg" type="Panel" parent="HUD"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = -10.0
+offset_bottom = 86.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_card")
 
 [node name="TopPanel" type="VBoxContainer" parent="HUD"]
 anchors_preset = 10
@@ -151,15 +210,15 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Wanted: Clear"
 
-[node name="SpeedLabel" type="Label" parent="HUD/TopPanel/SecondRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-
 [node name="DistrictSwitchRow" type="HBoxContainer" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="EditHudButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edit HUD"
 
 [node name="ToggleTouchButton" type="Button" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
@@ -185,6 +244,59 @@ text = "Pause"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Menu"
+
+[node name="MinimapWidget" type="Control" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 98.0
+offset_right = 144.0
+offset_bottom = 226.0
+mouse_filter = 2
+script = ExtResource("18_minimap")
+
+[node name="SpeedometerPanel" type="PanelContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -168.0
+offset_top = 98.0
+offset_right = -16.0
+offset_bottom = 172.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_speed_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/SpeedometerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Row" type="HBoxContainer" parent="HUD/SpeedometerPanel/VBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="SpeedLabel" type="Label" parent="HUD/SpeedometerPanel/VBox/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.96, 1.0, 1)
+theme_override_font_sizes/font_size = 28
+text = "0"
+
+[node name="UnitLabel" type="Label" parent="HUD/SpeedometerPanel/VBox/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.90, 0.98, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "KM/H"
+
+[node name="GearLabel" type="Label" parent="HUD/SpeedometerPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_font_sizes/font_size = 13
+text = "GEAR: N"
+horizontal_alignment = 2
 
 [node name="MissionBannerLabel" type="Label" parent="HUD"]
 unique_name_in_owner = true

@@ -12,6 +12,7 @@ extends Node3D
 
 func _ready() -> void:
 	StylizedMaterialKit.apply_to_district(self, district_id)
+	DistrictDetailer.enhance_district(self, district_id)
 
 
 func get_spawn_position() -> Vector3:
