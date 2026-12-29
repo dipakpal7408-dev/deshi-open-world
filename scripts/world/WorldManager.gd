@@ -8,8 +8,11 @@ signal mohalla_trust_changed(trust_percent: float)
 
 @onready var _district_container: Node3D = %DistrictContainer
 @onready var _enemy_container: Node3D = %EnemyContainer
+@onready var _patrol_container: Node3D = %PatrolContainer
 @onready var _mission_manager: MissionManager = %MissionManager
+@onready var _wanted_system: WantedSystem = %WantedSystem
 @onready var _tuntun: TuntunNPC = %Tuntun
+@onready var _motorcycle: VehicleController = %DesiMotorcycle
 @onready var _player: VeerjaalController = %Veerjaal
 @onready var _sheru: SheruAI = %Sheru
 @onready var _ped_manager: PedestrianManager = %PedestrianManager
@@ -17,6 +20,8 @@ signal mohalla_trust_changed(trust_percent: float)
 @onready var _touch_controls: TouchControls = %TouchControls
 @onready var _district_label: Label = %DistrictLabel
 @onready var _mission_banner: Label = %MissionBannerLabel
+@onready var _wanted_label: Label = %WantedLabel
+@onready var _speed_label: Label = %SpeedLabel
 @onready var _trust_bar: ProgressBar = %MohallaTrustBar
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _flow_bar: ProgressBar = %FlowBar
@@ -116,6 +121,14 @@ func _ready() -> void:
 				_mission_banner.text = "Mission Complete! (+%.0f%% Mohalla Trust) — Saved" % reward
 		)
 
+	if _wanted_system != null:
+		_wanted_system.wanted_level_changed.connect(_on_wanted_level_changed)
+	if _motorcycle != null:
+		_motorcycle.speed_changed.connect(func(kmh: float) -> void:
+			if _speed_label != null:
+				_speed_label.text = "%.0f km/h" % kmh if _motorcycle.is_occupied else ""
+		)
+
 	_build_district_switch_buttons()
 	var reg := _get_registry()
 	var start_id: StringName = reg.active_district_id if reg != null else &"varanasi"
@@ -162,6 +175,8 @@ func load_district(district_id: StringName) -> bool:
 			_sheru.set_follow_target(_player)
 		if _tuntun != null:
 			_tuntun.global_position = spawn_pos + Vector3(-2.5, 0.1, -2.5)
+		if _motorcycle != null:
+			_motorcycle.global_position = spawn_pos + Vector3(3.5, 0.3, 2.0)
 		if _ped_manager != null:
 			_ped_manager.spawn_capped_citizens(_district_container, spawn_pos + Vector3(0.0, 0.0, -8.0), 4)
 		_spawn_district_enemies(spawn_pos)
@@ -251,6 +266,33 @@ func _on_flow_changed(meter: float, combo: int, golden_active: bool) -> void:
 func _on_dor_target_updated(has_valid: bool, _pos: Vector3) -> void:
 	if _dor_status_label != null and (_player == null or _player.flow == null or _player.flow.combo_count == 0):
 		_dor_status_label.text = "Dor: [E/RMB] Ready" if has_valid else "Dor: Aim at Rooftop/Pylon"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"interact") and _motorcycle != null and _player != null:
+		if _motorcycle.can_enter(_player):
+			_motorcycle.enter_vehicle(_player, _camera)
+
+
+func _on_wanted_level_changed(level: int, label_text: String) -> void:
+	if _wanted_label != null:
+		_wanted_label.text = label_text
+	if _patrol_container == null:
+		return
+	for child in _patrol_container.get_children():
+		child.queue_free()
+	if level <= 0 or _player == null:
+		return
+	var patrol_scene := load("res://scenes/police/FictionalPatrolUnit.tscn") as PackedScene
+	if patrol_scene == null:
+		return
+	var count := mini(level, _wanted_system.max_patrol_units)
+	for i in range(count):
+		var unit := patrol_scene.instantiate() as FictionalPatrolUnit
+		if unit != null:
+			_patrol_container.add_child(unit)
+			unit.global_position = _player.global_position + Vector3(12.0 + float(i) * 3.0, 0.4, 8.0)
+			unit.set_wanted_context(_player, level)
 
 
 func _on_back_pressed() -> void:

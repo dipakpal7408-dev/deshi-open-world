@@ -1,0 +1,53 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/VehicleController.gd" id="1_veh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bike"]
+size = Vector3(0.75, 1.0, 2.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_chassis"]
+size = Vector3(0.45, 0.45, 1.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_indigo_bike"]
+albedo_color = Color(0.12, 0.16, 0.42, 1)
+metallic = 0.35
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_saffron_trim"]
+albedo_color = Color(1, 0.65, 0.05, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+top_radius = 0.32
+bottom_radius = 0.32
+height = 0.18
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tire"]
+albedo_color = Color(0.12, 0.12, 0.14, 1)
+
+[node name="DesiMotorcycle" type="CharacterBody3D"]
+collision_layer = 2
+script = ExtResource("1_veh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("BoxShape3D_bike")
+
+[node name="Chassis" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+mesh = SubResource("BoxMesh_chassis")
+surface_material_override/0 = SubResource("StandardMaterial3D_indigo_bike")
+
+[node name="TankAccent" type="MeshInstance3D" parent="Chassis"]
+transform = Transform3D(0.9, 0, 0, 0, 0.6, 0, 0, 0, 0.4, 0, 0.25, -0.25)
+mesh = SubResource("BoxMesh_chassis")
+surface_material_override/0 = SubResource("StandardMaterial3D_saffron_trim")
+
+[node name="FrontWheel" type="MeshInstance3D" parent="."]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0.32, -0.75)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_tire")
+
+[node name="RearWheel" type="MeshInstance3D" parent="."]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0.32, 0.75)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_tire")
