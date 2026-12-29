@@ -1,6 +1,8 @@
 name: Build and Smoke Test
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
@@ -40,6 +42,7 @@ jobs:
           /tmp/godot/godot --headless --path . --script res://tests/phase8_ui_settings_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase9_atmosphere_audio_districts_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase10_expansion_qa_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase11_release_audit_test.gd
 
       - name: Export Windows Desktop build
         run: |
