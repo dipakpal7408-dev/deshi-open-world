@@ -12,6 +12,9 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/EnemyEnforcer.tscn" id="10_enforcer"]
 [ext_resource type="Script" path="res://scripts/missions/MissionManager.gd" id="11_missions"]
 [ext_resource type="PackedScene" path="res://scenes/npcs/Tuntun.tscn" id="12_tuntun"]
+[ext_resource type="PackedScene" path="res://scenes/vehicles/DesiMotorcycle.tscn" id="13_bike"]
+[ext_resource type="Script" path="res://scripts/police/WantedSystem.gd" id="14_wanted"]
+[ext_resource type="PackedScene" path="res://scenes/police/FictionalPatrolUnit.tscn" id="15_patrol"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -38,6 +41,16 @@ unique_name_in_owner = true
 script = ExtResource("11_missions")
 
 [node name="Tuntun" parent="." instance=ExtResource("12_tuntun")]
+unique_name_in_owner = true
+
+[node name="DesiMotorcycle" parent="." instance=ExtResource("13_bike")]
+unique_name_in_owner = true
+
+[node name="WantedSystem" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("14_wanted")
+
+[node name="PatrolContainer" type="Node3D" parent="."]
 unique_name_in_owner = true
 
 [node name="ThirdPersonCamera" parent="." instance=ExtResource("4_cam")]
@@ -90,6 +103,16 @@ value = 25.0
 unique_name_in_owner = true
 layout_mode = 2
 text = "Dor: Ready"
+
+[node name="WantedLabel" type="Label" parent="HUD/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Wanted: Clear"
+
+[node name="SpeedLabel" type="Label" parent="HUD/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
 
 [node name="DistrictSwitchRow" type="HBoxContainer" parent="HUD/TopBar"]
 unique_name_in_owner = true
