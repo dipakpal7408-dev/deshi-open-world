@@ -2,7 +2,15 @@
 
 All notable changes are tracked per phase and merged into `main`.
 
-## `1.0.0-rc1` (29 December 2026) — Phases 1–11 Complete (Release Candidate)
+## `1.0.0` (29 December 2026) — Phases 1–11 + Character Rig & Material Polish
+
+### Character Rig & Smoothness Polish (`v1.0.0`)
+- Upgraded `Veerjaal.tscn` with detailed procedural face (`EyeL`/`EyeR`, iris + pupil, `BrowL`/`BrowR`, `Nose`, `Mouth`, `EarL`/`EarR`), layered hair (`HairCrown`, `HairFringe`, `HairBack`, `SideburnL`/`SideburnR`), neck, belt, shoulder pads, upper/lower arms, palms with 4 fingers + thumb (`HandL`/`HandR`), and thighs/shins/shoes (`FootL`/`FootR`).
+- Upgraded `VeerjaalRigAnimator.gd` with knee & elbow bend cycles, athletic torso lean, natural eye blinking, subtle idle head look-around, focused eyebrow tilt, and dynamic finger curl.
+- Added `StylizedMaterialKit.gd` procedural PBR textures across all 5 districts (zero external image bloat).
+- Added Play Store brand sources (`docs/brand/play_icon_512.svg`, `docs/brand/feature_graphic_1024x500.svg`, `docs/STORE_GRAPHICS_CHECKLIST.md`).
+- Fixed `.github/workflows/build.yml` with explicit error checking, Windows/Android selective template extraction, Android SDK/Java 17/debug keystore configuration, Windows `.zip` packaging, and automatic GitHub Release publishing (`v1.0.0`).
+- *Asset gate note:* procedural articulated character rig is used in `v1.0.0` — for photorealistic human skin/anatomy/lip-sync, a commissioned/licensed rigged `.glb` model can replace `BodyRoot` later.
 
 ### Phase 11 — Release Readiness & Audit
 - Added `exclude_filter="docs/*,tests/*"` in `export_presets.cfg` to keep unused docs/tests out of exported APK/EXE builds.
