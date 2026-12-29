@@ -1,3 +1,133 @@
-[gd_scene format=3]
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/DistrictBase.gd" id="1_base"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_lucknow"]
+sky_top_color = Color(0.2, 0.42, 0.68, 1)
+sky_horizon_color = Color(0.96, 0.74, 0.46, 1)
+ground_bottom_color = Color(0.22, 0.16, 0.12, 1)
+ground_horizon_color = Color(0.84, 0.64, 0.42, 1)
+
+[sub_resource type="Sky" id="Sky_lucknow"]
+sky_material = SubResource("ProceduralSkyMaterial_lucknow")
+
+[sub_resource type="Environment" id="Environment_lucknow"]
+background_mode = 2
+sky = SubResource("Sky_lucknow")
+ambient_light_source = 2
+ambient_light_color = Color(0.98, 0.88, 0.74, 1)
+ambient_light_energy = 0.5
+fog_enabled = true
+fog_light_color = Color(0.92, 0.76, 0.54, 1)
+fog_density = 0.0035
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_lucknow"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_courtyard"]
+size = Vector3(160, 1.0, 160)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_courtyard"]
+size = Vector3(160, 1.0, 160)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cream"]
+albedo_color = Color(0.92, 0.84, 0.68, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arch_pillar"]
+size = Vector3(5, 16, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_arch_pillar"]
+size = Vector3(5, 16, 5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arch_bridge"]
+size = Vector3(24, 4, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_arch_bridge"]
+size = Vector3(24, 4, 5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_terracotta"]
+albedo_color = Color(0.8, 0.48, 0.3, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_chhatri"]
+radius = 2.2
+height = 3.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gold"]
+albedo_color = Color(1, 0.74, 0.16, 1)
+emission_enabled = true
+emission = Color(1, 0.62, 0.08, 1)
+emission_energy_multiplier = 0.8
 
 [node name="LucknowDistrict" type="Node3D"]
+script = ExtResource("1_base")
+district_id = &"lucknow"
+district_display_name = "Lucknow-Inspired District"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lucknow")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.321394, 0.383022, 0, 0.766044, 0.642788, -0.5, -0.55667, 0.663414, 0, 36, 0)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 22)
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_lucknow")
+
+[node name="ChowkCourtyard" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="ChowkCourtyard"]
+mesh = SubResource("BoxMesh_courtyard")
+surface_material_override/0 = SubResource("StandardMaterial3D_cream")
+
+[node name="Col" type="CollisionShape3D" parent="ChowkCourtyard"]
+shape = SubResource("BoxShape3D_courtyard")
+
+[node name="HeritageGateLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 8, -10)
+
+[node name="Mesh" type="MeshInstance3D" parent="HeritageGateLeft"]
+mesh = SubResource("BoxMesh_arch_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_terracotta")
+
+[node name="Col" type="CollisionShape3D" parent="HeritageGateLeft"]
+shape = SubResource("BoxShape3D_arch_pillar")
+
+[node name="ChhatriLeft" type="MeshInstance3D" parent="HeritageGateLeft" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, 0)
+mesh = SubResource("SphereMesh_chhatri")
+surface_material_override/0 = SubResource("StandardMaterial3D_gold")
+
+[node name="HeritageGateRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 8, -10)
+
+[node name="Mesh" type="MeshInstance3D" parent="HeritageGateRight"]
+mesh = SubResource("BoxMesh_arch_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_terracotta")
+
+[node name="Col" type="CollisionShape3D" parent="HeritageGateRight"]
+shape = SubResource("BoxShape3D_arch_pillar")
+
+[node name="ChhatriRight" type="MeshInstance3D" parent="HeritageGateRight" groups=["dor_attachable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, 0)
+mesh = SubResource("SphereMesh_chhatri")
+surface_material_override/0 = SubResource("StandardMaterial3D_gold")
+
+[node name="HeritageArchBridge" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, -10)
+
+[node name="Mesh" type="MeshInstance3D" parent="HeritageArchBridge"]
+mesh = SubResource("BoxMesh_arch_bridge")
+surface_material_override/0 = SubResource("StandardMaterial3D_cream")
+
+[node name="Col" type="CollisionShape3D" parent="HeritageArchBridge"]
+shape = SubResource("BoxShape3D_arch_bridge")
+
+[node name="CourtyardLamp" type="OmniLight3D" parent="." groups=["mohalla_lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 4)
+light_color = Color(1, 0.78, 0.3, 1)
+omni_range = 18.0

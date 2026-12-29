@@ -1,0 +1,160 @@
+class_name WorldManager
+extends Node3D
+## Coordinates active district streaming/loading, player spawning, camera/touch binding,
+## Mohalla Trust progression, and district travel between Varanasi, Lucknow, and Noida.
+
+signal district_loaded(district_id: StringName)
+signal mohalla_trust_changed(trust_percent: float)
+
+@onready var _district_container: Node3D = %DistrictContainer
+@onready var _player: VeerjaalController = %Veerjaal
+@onready var _camera: ThirdPersonCamera = %ThirdPersonCamera
+@onready var _touch_controls: TouchControls = %TouchControls
+@onready var _district_label: Label = %DistrictLabel
+@onready var _trust_bar: ProgressBar = %MohallaTrustBar
+@onready var _health_bar: ProgressBar = %HealthBar
+@onready var _flow_bar: ProgressBar = %FlowBar
+@onready var _dor_status_label: Label = %DorStatusLabel
+@onready var _district_switch_row: HBoxContainer = %DistrictSwitchRow
+@onready var _toggle_touch_btn: Button = %ToggleTouchButton
+@onready var _back_btn: Button = %BackToMenuButton
+
+var active_district: DistrictBase = null
+var mohalla_trust: float = 25.0
+
+
+func _get_registry() -> Node:
+	return get_node_or_null("/root/DistrictRegistry")
+
+
+func _get_game_manager() -> Node:
+	return get_node_or_null("/root/GameManager")
+
+
+func _ready() -> void:
+	if _player != null and _camera != null:
+		_player.set_camera_rig(_camera)
+		_camera.set_follow_target(_player)
+		if _touch_controls != null:
+			_touch_controls.bind_targets(_player, _camera)
+
+	if _player != null and _player.health != null:
+		_player.health.health_changed.connect(_on_health_changed)
+		_on_health_changed(_player.health.current_health, _player.health.max_health)
+
+	if _player != null and _player.flow != null:
+		_player.flow.flow_changed.connect(_on_flow_changed)
+
+	if _player != null and _player.dor != null:
+		_player.dor.target_updated.connect(_on_dor_target_updated)
+
+	if _toggle_touch_btn != null and _touch_controls != null:
+		_toggle_touch_btn.pressed.connect(func() -> void:
+			_touch_controls.visible = not _touch_controls.visible
+		)
+	if _back_btn != null:
+		_back_btn.pressed.connect(_on_back_pressed)
+
+	_build_district_switch_buttons()
+	var reg := _get_registry()
+	var start_id: StringName = reg.active_district_id if reg != null else &"varanasi"
+	load_district(start_id)
+
+
+func load_district(district_id: StringName) -> bool:
+	var reg := _get_registry()
+	if reg == null:
+		return false
+	var info: Dictionary = reg.get_district(district_id)
+	if info.is_empty():
+		push_error("WorldManager: Unknown district '%s'" % String(district_id))
+		return false
+
+	var scene_path: String = info.get("scene_path", "")
+	if not ResourceLoader.exists(scene_path):
+		push_error("WorldManager: Missing district scene '%s'" % scene_path)
+		return false
+
+	for child in _district_container.get_children():
+		child.queue_free()
+
+	var packed := load(scene_path) as PackedScene
+	if packed == null:
+		return false
+
+	var instance := packed.instantiate() as DistrictBase
+	if instance == null:
+		push_error("WorldManager: District root must extend DistrictBase (%s)" % scene_path)
+		return false
+
+	_district_container.add_child(instance)
+	active_district = instance
+	reg.set_active_district(district_id)
+
+	if _player != null:
+		var spawn_pos := instance.get_spawn_position()
+		_player.global_position = spawn_pos
+		_player.set_spawn_point(spawn_pos)
+		_player.velocity = Vector3.ZERO
+	if _camera != null and _player != null:
+		_camera.set_follow_target(_player)
+
+	if _district_label != null:
+		_district_label.text = "%s — %s" % [info["display_name"], info["subtitle"]]
+
+	set_mohalla_trust(mohalla_trust)
+	district_loaded.emit(district_id)
+	return true
+
+
+func set_mohalla_trust(percent: float) -> void:
+	mohalla_trust = clampf(percent, 0.0, 100.0)
+	if _trust_bar != null:
+		_trust_bar.value = mohalla_trust
+	if active_district != null:
+		active_district.apply_mohalla_trust(mohalla_trust / 100.0)
+	mohalla_trust_changed.emit(mohalla_trust)
+
+
+func _build_district_switch_buttons() -> void:
+	var reg := _get_registry()
+	if _district_switch_row == null or reg == null:
+		return
+	for child in _district_switch_row.get_children():
+		child.queue_free()
+	for info in reg.get_all_districts():
+		var btn := Button.new()
+		btn.text = String(info["display_name"]).replace("-Inspired District", "")
+		var did: StringName = info["id"]
+		btn.pressed.connect(func() -> void:
+			var r := _get_registry()
+			var gm := _get_game_manager()
+			if r != null and gm != null and did != r.active_district_id:
+				r.set_active_district(did)
+				gm.request_scene_with_loading(gm.WORLD_SCENE_PATH)
+		)
+		_district_switch_row.add_child(btn)
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	if _health_bar != null:
+		_health_bar.max_value = maximum
+		_health_bar.value = current
+
+
+func _on_flow_changed(meter: float, combo: int, golden_active: bool) -> void:
+	if _flow_bar != null:
+		_flow_bar.value = meter
+	if _dor_status_label != null and combo > 0:
+		_dor_status_label.text = "Flow x%d %s" % [combo, "(GOLDEN)" if golden_active else ""]
+
+
+func _on_dor_target_updated(has_valid: bool, _pos: Vector3) -> void:
+	if _dor_status_label != null and (_player == null or _player.flow == null or _player.flow.combo_count == 0):
+		_dor_status_label.text = "Dor: [E/RMB] Ready" if has_valid else "Dor: Aim at Rooftop/Pylon"
+
+
+func _on_back_pressed() -> void:
+	if _camera != null:
+		_camera.set_mouse_capture(false)
+	get_tree().change_scene_to_file("res://scenes/main/Main.tscn")

@@ -6,9 +6,10 @@ signal transition_requested(target_scene_path: String)
 const GAME_TITLE: String = "DESI OPEN WORLD: UTTAR PRADESH"
 const HERO_NAME: String = "VEERJAAL"
 const LOADING_SCENE_PATH: String = "res://scenes/loading/LoadingCinematic.tscn"
+const WORLD_SCENE_PATH: String = "res://scenes/world/World.tscn"
 const TEST_GROUND_PATH: String = "res://scenes/world/TestGround.tscn"
 
-var pending_target_scene: String = TEST_GROUND_PATH
+var pending_target_scene: String = WORLD_SCENE_PATH
 
 
 func request_scene_with_loading(target_scene_path: String) -> void:

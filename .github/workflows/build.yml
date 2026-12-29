@@ -33,6 +33,7 @@ jobs:
           /tmp/godot/godot --headless --path . --script res://tests/smoke_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase2_player_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase3_dor_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/phase4_districts_test.gd
 
       - name: Export Windows Desktop build
         run: |

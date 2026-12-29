@@ -50,4 +50,4 @@ func _refresh_district_info() -> void:
 
 
 func _on_enter_pressed() -> void:
-	GameManager.request_scene_with_loading(GameManager.TEST_GROUND_PATH)
+	GameManager.request_scene_with_loading(GameManager.WORLD_SCENE_PATH)
