@@ -70,11 +70,18 @@ func create_default_settings() -> Dictionary:
 		"schema_version": SETTINGS_SCHEMA_VERSION,
 		# Graphics
 		"graphics_preset": "Medium",
-		"resolution_scale": 1.0,
+		"resolution_scale": 0.85,
 		"fullscreen": false,
 		"fps_cap": 60,
 		"vsync": true,
 		"shadows_enabled": true,
+		"shadow_distance": 45.0,
+		"view_distance": 185.0,
+		"particle_quality": 0.8,
+		"volumetric_shafts": true,
+		"wet_reflections": true,
+		"glow_enabled": true,
+		"occlusion_culling": true,
 		"brightness": 1.0,
 		"motion_blur": true,
 		# Audio
@@ -113,7 +120,10 @@ func create_default_settings() -> Dictionary:
 func validate_settings_dict(raw: Variant) -> Dictionary:
 	if not (raw is Dictionary):
 		return {}
-	var d := raw as Dictionary
+	var d := (raw as Dictionary).duplicate(true)
+	if not d.has("schema_version") or int(d.get("schema_version", -1)) == 0:
+		# Backward-compatible migration from legacy unversioned settings
+		d["schema_version"] = SETTINGS_SCHEMA_VERSION
 	if int(d.get("schema_version", -1)) != SETTINGS_SCHEMA_VERSION:
 		return {}
 
@@ -128,6 +138,13 @@ func validate_settings_dict(raw: Variant) -> Dictionary:
 	out["fps_cap"] = fps_val if fps_val in FPS_CAP_OPTIONS else 60
 	out["vsync"] = bool(d.get("vsync", true))
 	out["shadows_enabled"] = bool(d.get("shadows_enabled", true))
+	out["shadow_distance"] = clampf(float(d.get("shadow_distance", out["shadow_distance"])), 0.0, 160.0)
+	out["view_distance"] = clampf(float(d.get("view_distance", out["view_distance"])), 80.0, 500.0)
+	out["particle_quality"] = clampf(float(d.get("particle_quality", out["particle_quality"])), 0.2, 1.0)
+	out["volumetric_shafts"] = bool(d.get("volumetric_shafts", out["volumetric_shafts"]))
+	out["wet_reflections"] = bool(d.get("wet_reflections", out["wet_reflections"]))
+	out["glow_enabled"] = bool(d.get("glow_enabled", out["glow_enabled"]))
+	out["occlusion_culling"] = bool(d.get("occlusion_culling", out["occlusion_culling"]))
 	out["brightness"] = clampf(float(d.get("brightness", 1.0)), 0.5, 1.5)
 	out["motion_blur"] = bool(d.get("motion_blur", true))
 
@@ -183,6 +200,10 @@ func validate_settings_dict(raw: Variant) -> Dictionary:
 
 func load_settings(path: String = SETTINGS_PATH) -> Dictionary:
 	var backup_path := path + ".bak"
+	var tmp_path := path + ".tmp"
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
+	var recovered_from_bak := false
 	for candidate in [path, backup_path]:
 		if not FileAccess.file_exists(candidate):
 			continue
@@ -195,6 +216,13 @@ func load_settings(path: String = SETTINGS_PATH) -> Dictionary:
 		var validated := validate_settings_dict(parsed)
 		if not validated.is_empty():
 			settings = validated
+			if candidate == backup_path:
+				recovered_from_bak = true
+			if recovered_from_bak:
+				var gm := get_node_or_null("/root/GameManager")
+				if gm != null and gm.has_method(&"log_event"):
+					gm.call(&"log_event", &"warn", "SettingsManager", "Recovered settings from backup (.bak).")
+				save_settings(path)
 			return settings
 	settings = create_default_settings()
 	return settings
@@ -241,18 +269,50 @@ func _apply_preset_values(preset: String) -> void:
 		"Low":
 			settings["resolution_scale"] = 0.7
 			settings["shadows_enabled"] = false
+			settings["shadow_distance"] = 0.0
+			settings["view_distance"] = 115.0
+			settings["particle_quality"] = 0.45
+			settings["volumetric_shafts"] = false
+			settings["wet_reflections"] = false
+			settings["glow_enabled"] = false
+			settings["occlusion_culling"] = false
+			settings["motion_blur"] = false
 			settings["fps_cap"] = 30
 		"Medium":
 			settings["resolution_scale"] = 0.85
 			settings["shadows_enabled"] = true
+			settings["shadow_distance"] = 45.0
+			settings["view_distance"] = 185.0
+			settings["particle_quality"] = 0.8
+			settings["volumetric_shafts"] = true
+			settings["wet_reflections"] = true
+			settings["glow_enabled"] = true
+			settings["occlusion_culling"] = true
+			settings["motion_blur"] = true
 			settings["fps_cap"] = 60
 		"High":
 			settings["resolution_scale"] = 1.0
 			settings["shadows_enabled"] = true
+			settings["shadow_distance"] = 90.0
+			settings["view_distance"] = 290.0
+			settings["particle_quality"] = 1.0
+			settings["volumetric_shafts"] = true
+			settings["wet_reflections"] = true
+			settings["glow_enabled"] = true
+			settings["occlusion_culling"] = true
+			settings["motion_blur"] = true
 			settings["fps_cap"] = 60
 		"Ultra":
 			settings["resolution_scale"] = 1.0
 			settings["shadows_enabled"] = true
+			settings["shadow_distance"] = 130.0
+			settings["view_distance"] = 380.0
+			settings["particle_quality"] = 1.0
+			settings["volumetric_shafts"] = true
+			settings["wet_reflections"] = true
+			settings["glow_enabled"] = true
+			settings["occlusion_culling"] = true
+			settings["motion_blur"] = true
 			settings["fps_cap"] = 120
 
 
@@ -329,10 +389,14 @@ func apply_global_settings() -> void:
 			if DisplayServer.window_get_mode() != target_mode:
 				DisplayServer.window_set_mode(target_mode)
 
-	# Viewport 3D scaling
+	# Viewport 3D scaling & occlusion culling
 	var vp := get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = clampf(float(settings.get("resolution_scale", 1.0)), 0.5, 1.0)
+		vp.use_occlusion_culling = bool(settings.get("occlusion_culling", true))
+
+	# Reflection shader budget scaling
+	StylizedMaterialKit.set_reflections_enabled(bool(settings.get("wet_reflections", true)))
 
 	# Gamepad deadzone on movement actions
 	var dz := clampf(float(settings.get("gamepad_deadzone", 0.15)), 0.05, 0.45)
@@ -362,6 +426,10 @@ func apply_to_scene(root_node: Node) -> void:
 	if root_node == null:
 		return
 	var shadows_on := bool(settings.get("shadows_enabled", true))
+	var shadow_dist := clampf(float(settings.get("shadow_distance", 45.0)), 0.0, 160.0)
+	var view_dist := clampf(float(settings.get("view_distance", 185.0)), 80.0, 500.0)
+	var glow_on := bool(settings.get("glow_enabled", true))
+	var preset := String(settings.get("graphics_preset", "Medium"))
 	var brightness := clampf(float(settings.get("brightness", 1.0)), 0.5, 1.5)
 	var color_mode := String(settings.get("color_mode", "Standard"))
 	var contrast := 1.15 if bool(settings.get("high_contrast", false)) else 1.0
@@ -374,21 +442,30 @@ func apply_to_scene(root_node: Node) -> void:
 		"Tritanopia":
 			sat = 1.18
 
-	_apply_scene_recursive(root_node, shadows_on, brightness, contrast, sat)
+	_apply_scene_recursive(root_node, shadows_on, shadow_dist, view_dist, glow_on, preset, brightness, contrast, sat)
 
 
-func _apply_scene_recursive(node: Node, shadows_on: bool, brightness: float, contrast: float, sat: float) -> void:
+func _apply_scene_recursive(node: Node, shadows_on: bool, shadow_dist: float, view_dist: float, glow_on: bool, preset: String, brightness: float, contrast: float, sat: float) -> void:
 	if node is DirectionalLight3D:
-		(node as DirectionalLight3D).shadow_enabled = shadows_on
+		var dl := node as DirectionalLight3D
+		dl.shadow_enabled = shadows_on
+		dl.directional_shadow_max_distance = shadow_dist
+		if preset in ["High", "Ultra"]:
+			dl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		else:
+			dl.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	elif node is Camera3D:
+		(node as Camera3D).far = view_dist
 	elif node is WorldEnvironment:
 		var env := (node as WorldEnvironment).environment
 		if env != null:
+			env.glow_enabled = glow_on
 			env.adjustment_enabled = true
 			env.adjustment_brightness = brightness
 			env.adjustment_contrast = contrast
 			env.adjustment_saturation = sat
 	for child in node.get_children():
-		_apply_scene_recursive(child, shadows_on, brightness, contrast, sat)
+		_apply_scene_recursive(child, shadows_on, shadow_dist, view_dist, glow_on, preset, brightness, contrast, sat)
 
 
 func get_difficulty_damage_multiplier() -> float:

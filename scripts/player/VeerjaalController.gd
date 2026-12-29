@@ -84,6 +84,10 @@ func set_touch_move_vector(vec: Vector2) -> void:
 	_touch_move_vector = vec.limit_length(1.0)
 
 
+func get_touch_move_vector() -> Vector2:
+	return _touch_move_vector
+
+
 func set_touch_sprint(active: bool) -> void:
 	_touch_sprint = active
 

@@ -223,7 +223,21 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_edit_drag(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			for ctrl in _customizable_controls:
+				if ctrl != null and ctrl.get_global_rect().has_point(st.position):
+					_dragging_btn = ctrl
+					_drag_offset = ctrl.global_position - st.position
+					break
+		else:
+			_dragging_btn = null
+	elif event is InputEventScreenDrag and _dragging_btn != null and _action_cluster != null:
+		var sd := event as InputEventScreenDrag
+		var local_pos := (sd.position + _drag_offset) - _action_cluster.global_position
+		_dragging_btn.position = local_pos.clamp(Vector2(-120, -120), Vector2(260, 320))
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:

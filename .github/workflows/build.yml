@@ -3,8 +3,15 @@ name: Build and Smoke Test
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish/overwrite a GitHub Release for this manual run"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -112,6 +119,7 @@ jobs:
           /tmp/godot/godot --headless --path . --script res://tests/phase10_expansion_qa_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/phase11_release_audit_test.gd
           /tmp/godot/godot --headless --path . --script res://tests/v1_aaa_upgrade_test.gd
+          /tmp/godot/godot --headless --path . --script res://tests/stage1_stage2_upgrade_test.gd
 
       - name: Export Windows Desktop build
         run: |
@@ -146,12 +154,12 @@ jobs:
             builds/DESI_OPEN_WORLD_UP-Windows.zip
             builds/android/DESI_OPEN_WORLD_UP.apk
 
-      - name: Publish direct download GitHub Release (v1.0.0)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Publish direct download GitHub Release (tags or explicit dispatch only)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          name: "DESI OPEN WORLD: UTTAR PRADESH v1.0.0"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || env.RELEASE_TAG }}
+          name: "DESI OPEN WORLD: UTTAR PRADESH ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || env.RELEASE_TAG }}"
           body: |
             **DESI OPEN WORLD: UTTAR PRADESH — v1.0.0** (Godot 4.8, Mobile Renderer)
             - **Android APK (`arm64-v8a`, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk`

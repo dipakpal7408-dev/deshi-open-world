@@ -1,7 +1,8 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/LoadingCinematic.gd" id="1_loading"]
 [ext_resource type="PackedScene" path="res://scenes/player/Veerjaal.tscn" id="2_veerjaal"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="3_logo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_storm"]
 sky_top_color = Color(0.025, 0.035, 0.09, 1)
@@ -118,21 +119,58 @@ draw_pass_1 = SubResource("BoxMesh_drop")
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 
+[node name="BrandHeader" type="HBoxContainer" parent="Overlay"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -360.0
+offset_top = 24.0
+offset_right = 360.0
+offset_bottom = 96.0
+grow_horizontal = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="LogoRect" type="TextureRect" parent="Overlay/BrandHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleVBox" type="VBoxContainer" parent="Overlay/BrandHeader"]
+layout_mode = 2
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="Overlay/BrandHeader/TitleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.28, 1)
+theme_override_font_sizes/font_size = 24
+text = "DESI OPEN WORLD: UTTAR PRADESH"
+
+[node name="SubtitleBadge" type="Label" parent="Overlay/BrandHeader/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.90, 1, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "VEERJAAL • DOR SHAKTI • VARANASI | LUCKNOW | NOIDA"
+
 [node name="MarginContainer" type="MarginContainer" parent="Overlay"]
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -170.0
+offset_top = -196.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/margin_left = 48
 theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_bottom = 28
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Overlay/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="SubtitleLabel" type="Label" parent="Overlay/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -140,6 +178,15 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.98, 1)
 theme_override_font_sizes/font_size = 18
 text = "एक शहर... जो कभी सोता नहीं था।"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="TipLabel" type="Label" parent="Overlay/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.90, 1, 0.92)
+theme_override_font_sizes/font_size = 13
+text = "TIP: Press [E] or Right-Click near rooftops to swing with Dor Shakti!"
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -153,6 +200,7 @@ show_percentage = false
 
 [node name="BottomRow" type="HBoxContainer" parent="Overlay/MarginContainer/VBoxContainer"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="StatusLabel" type="Label" parent="Overlay/MarginContainer/VBoxContainer/BottomRow"]
 unique_name_in_owner = true
@@ -161,7 +209,29 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
 text = "Loading..."
 
+[node name="RetryButton" type="Button" parent="Overlay/MarginContainer/VBoxContainer/BottomRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Retry"
+
+[node name="MenuButton" type="Button" parent="Overlay/MarginContainer/VBoxContainer/BottomRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Menu"
+
 [node name="SkipButton" type="Button" parent="Overlay/MarginContainer/VBoxContainer/BottomRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Skip"
+
+[node name="FadeOverlay" type="ColorRect" parent="Overlay"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.08, 0)
