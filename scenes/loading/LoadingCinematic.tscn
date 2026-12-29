@@ -1,0 +1,119 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/LoadingCinematic.gd" id="1_loading"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_storm"]
+sky_top_color = Color(0.03, 0.04, 0.1, 1)
+sky_horizon_color = Color(0.09, 0.13, 0.24, 1)
+ground_bottom_color = Color(0.02, 0.02, 0.05, 1)
+ground_horizon_color = Color(0.07, 0.1, 0.18, 1)
+
+[sub_resource type="Sky" id="Sky_storm"]
+sky_material = SubResource("ProceduralSkyMaterial_storm")
+
+[sub_resource type="Environment" id="Environment_storm"]
+background_mode = 2
+sky = SubResource("Sky_storm")
+ambient_light_source = 2
+ambient_light_color = Color(0.18, 0.24, 0.42, 1)
+ambient_light_energy = 0.7
+fog_enabled = true
+fog_light_color = Color(0.09, 0.12, 0.22, 1)
+fog_density = 0.018
+
+[sub_resource type="BoxMesh" id="BoxMesh_rooftop"]
+size = Vector3(8, 6, 8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dark"]
+albedo_color = Color(0.1, 0.12, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dor"]
+bg_color = Color(1, 0.718, 0.012, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="LoadingCinematic" type="Node3D"]
+script = ExtResource("1_loading")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_storm")
+
+[node name="LightningLight" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 12, 0)
+light_color = Color(0.7, 0.82, 1, 1)
+light_energy = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 5.5, 13)
+fov = 55.0
+
+[node name="SkylinePivot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="RooftopA" type="MeshInstance3D" parent="SkylinePivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -4)
+mesh = SubResource("BoxMesh_rooftop")
+surface_material_override/0 = SubResource("StandardMaterial3D_dark")
+
+[node name="RooftopB" type="MeshInstance3D" parent="SkylinePivot"]
+transform = Transform3D(1.2, 0, 0, 0, 1.4, 0, 0, 0, 1.2, 0, 1, -2)
+mesh = SubResource("BoxMesh_rooftop")
+surface_material_override/0 = SubResource("StandardMaterial3D_dark")
+
+[node name="RooftopC" type="MeshInstance3D" parent="SkylinePivot"]
+transform = Transform3D(0.9, 0, 0, 0, 1.1, 0, 0, 0, 0.9, 8, 0.2, -5)
+mesh = SubResource("BoxMesh_rooftop")
+surface_material_override/0 = SubResource("StandardMaterial3D_dark")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="MarginContainer" type="MarginContainer" parent="Overlay"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -170.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Overlay/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SubtitleLabel" type="Label" parent="Overlay/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.98, 1)
+theme_override_font_sizes/font_size = 18
+text = "एक शहर... जो कभी सोता नहीं था।"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="DorProgressBar" type="ProgressBar" parent="Overlay/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_dor")
+max_value = 100.0
+show_percentage = false
+
+[node name="BottomRow" type="HBoxContainer" parent="Overlay/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="Overlay/MarginContainer/VBoxContainer/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+text = "Loading..."
+
+[node name="SkipButton" type="Button" parent="Overlay/MarginContainer/VBoxContainer/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Skip"

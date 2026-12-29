@@ -1,0 +1,30 @@
+# Godot 4 generated files
+.godot/
+*.tmp
+*.bak
+*.swp
+
+# Build outputs
+builds/
+export/
+*.apk
+*.aab
+*.exe
+*.pck
+*.zip
+
+# Signing keys, secrets, and local credentials (NEVER commit)
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+export_credentials.cfg
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
