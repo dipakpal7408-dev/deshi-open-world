@@ -52,6 +52,9 @@ func open_pause() -> void:
 	if _status_label != null:
 		_status_label.text = ""
 	get_tree().paused = true
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method(&"set_world_paused"):
+		am.call(&"set_world_paused", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -60,7 +63,17 @@ func close_pause() -> void:
 		_settings_menu.visible = false
 	visible = false
 	get_tree().paused = false
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method(&"set_world_paused"):
+		am.call(&"set_world_paused", false)
 	resumed.emit()
+
+
+func close_settings_if_open() -> bool:
+	if _settings_menu != null and _settings_menu.visible:
+		_settings_menu.close_menu()
+		return true
+	return false
 
 
 func set_status(msg: String) -> void:

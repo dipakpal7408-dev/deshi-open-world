@@ -462,6 +462,7 @@ func toggle_pause() -> void:
 		return
 	if _pause_menu.visible:
 		if _pause_menu.is_settings_open():
+			_pause_menu.close_settings_if_open()
 			return
 		_pause_menu.close_pause()
 	else:
@@ -732,6 +733,10 @@ func _exit_tree() -> void:
 
 func _on_back_pressed() -> void:
 	get_tree().paused = false
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method(&"stop_all_world_loops"):
+		am.call(&"set_world_paused", false)
+		am.call(&"stop_all_world_loops")
 	if _camera != null:
 		_camera.set_mouse_capture(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

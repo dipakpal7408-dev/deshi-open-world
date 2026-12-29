@@ -20,6 +20,8 @@ var _vo_player: AudioStreamPlayer = null
 var _dialogue_player: AudioStreamPlayer = null
 var _ambience_player: AudioStreamPlayer = null
 var _sfx_player: AudioStreamPlayer = null
+var _sfx_player_b: AudioStreamPlayer = null
+var _sfx_toggle: bool = false
 var _engine_player: AudioStreamPlayer = null
 var _sfx_cache: Dictionary = {}
 var _ambience_cache: Dictionary = {}
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_dialogue_player = _create_player(&"Dialogue")
 	_ambience_player = _create_player(&"Ambience")
 	_sfx_player = _create_player(&"SFX")
+	_sfx_player_b = _create_player(&"SFX")
 	_engine_player = _create_player(&"SFX")
 	_build_original_sfx_tones()
 	_build_looping_beds()
@@ -220,22 +223,33 @@ func play_optional_vo(track_id: StringName) -> bool:
 func play_optional_ambience(track_id: StringName) -> bool:
 	if _ambience_player == null:
 		return false
+	var target: AudioStream = null
 	if has_optional_track(track_id):
-		var path := String(OPTIONAL_TRACKS[track_id])
-		var stream := load(path) as AudioStream
-		if stream != null:
-			_ambience_player.stream = stream
-			if DisplayServer.get_name() != "headless":
-				_ambience_player.play()
-			return true
-	if _ambience_cache.has(track_id):
+		target = load(String(OPTIONAL_TRACKS[track_id])) as AudioStream
+	elif _ambience_cache.has(track_id):
 		if DisplayServer.get_name() == "headless":
 			return false
-		_ambience_player.stream = _ambience_cache[track_id]
-		if not _ambience_player.playing:
+		target = _ambience_cache[track_id]
+	if target == null:
+		return false
+	if _ambience_player.stream != target or not _ambience_player.playing:
+		_ambience_player.stream = target
+		if DisplayServer.get_name() != "headless":
 			_ambience_player.play()
-		return true
-	return false
+	return true
+
+
+func stop_all_world_loops() -> void:
+	stop_engine_sound()
+	if _ambience_player != null and _ambience_player.playing:
+		_ambience_player.stop()
+
+
+func set_world_paused(is_paused: bool) -> void:
+	if _engine_player != null:
+		_engine_player.stream_paused = is_paused
+	if _ambience_player != null:
+		_ambience_player.stream_paused = is_paused
 
 
 func stop_voice_over() -> void:
@@ -270,9 +284,11 @@ func play_sfx(sfx_id: StringName) -> bool:
 	sfx_played.emit(sfx_id)
 	if DisplayServer.get_name() == "headless":
 		return true
-	if _sfx_player != null:
-		_sfx_player.stream = _sfx_cache[sfx_id]
-		_sfx_player.play()
+	var p := _sfx_player_b if _sfx_toggle else _sfx_player
+	_sfx_toggle = not _sfx_toggle
+	if p != null:
+		p.stream = _sfx_cache[sfx_id]
+		p.play()
 	return true
 
 

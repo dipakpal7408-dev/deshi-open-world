@@ -194,9 +194,13 @@ func _physics_process(delta: float) -> void:
 
 	# Dor Shakti Swinging State
 	if dor != null and dor.is_swinging:
+		set_crouching(false)
 		_set_gliding(false)
 		if Input.is_action_just_pressed(&"jump"):
 			velocity += dor.release(true)
+			var am_dr := get_node_or_null("/root/AudioManager")
+			if am_dr != null:
+				am_dr.play_sfx(&"dor_release")
 		else:
 			velocity = dor.apply_swing_physics(velocity, move_dir, gravity, delta)
 			_face_direction(Vector3(velocity.x, 0.0, velocity.z), delta)
@@ -222,6 +226,7 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 		var wants_glide := Input.is_action_pressed(&"patang_glide") or _touch_glide
 		if wants_glide and velocity.y < 0.0:
+			set_crouching(false)
 			if not _is_gliding and flow != null:
 				flow.register_chain_action(&"patang_glide", 14.0)
 			_set_gliding(true)

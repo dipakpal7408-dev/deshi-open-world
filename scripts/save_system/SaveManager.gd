@@ -135,17 +135,22 @@ func save_game(data: Dictionary, slot_id: String = "slot_0") -> bool:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var target_path := get_save_path(slot_id)
 	var backup_path := get_backup_path(slot_id)
-	var tmp_path := target_path + ".tmp"
 
 	if FileAccess.file_exists(target_path):
 		# Only rotate primary to .bak if primary itself parses validly (don't overwrite good .bak with corrupt primary!)
 		if _try_read_valid(target_path).size() > 0:
 			DirAccess.copy_absolute(target_path, backup_path)
 
+	var ok := _write_atomic(target_path, validated)
+	save_completed.emit(slot_id, ok)
+	return ok
+
+
+func _write_atomic(target_path: String, validated: Dictionary) -> bool:
+	var tmp_path := target_path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		_log(&"error", "Failed to open temp save file '%s'." % tmp_path)
-		save_completed.emit(slot_id, false)
 		return false
 	file.store_string(JSON.stringify(validated, "\t"))
 	file.flush()
@@ -155,11 +160,8 @@ func save_game(data: Dictionary, slot_id: String = "slot_0") -> bool:
 	if err != OK:
 		if FileAccess.file_exists(tmp_path):
 			DirAccess.remove_absolute(tmp_path)
-		_log(&"error", "Atomic rename failed for slot '%s' (err=%d)." % [slot_id, err])
-		save_completed.emit(slot_id, false)
+		_log(&"error", "Atomic rename failed for '%s' (err=%d)." % [target_path, err])
 		return false
-
-	save_completed.emit(slot_id, true)
 	return true
 
 
@@ -192,8 +194,11 @@ func load_game(slot_id: String = "slot_0") -> Dictionary:
 	var backup := _try_read_valid(backup_path)
 	if not backup.is_empty():
 		_log(&"warn", "Recovered slot '%s' from backup file (.bak)." % slot_id)
-		# Self-heal primary save from valid backup
-		save_game(backup, slot_id)
+		# Self-heal primary save directly without rotating/overwriting the valid .bak
+		var heal := backup.duplicate(true)
+		heal["integrity_checksum"] = _compute_payload_checksum(backup)
+		heal["saved_at"] = int(Time.get_unix_time_from_system())
+		_write_atomic(primary_path, heal)
 		save_recovered_from_backup.emit(slot_id)
 		load_completed.emit(slot_id, true)
 		return backup
