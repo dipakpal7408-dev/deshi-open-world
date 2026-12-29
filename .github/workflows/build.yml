@@ -3,7 +3,6 @@ name: Build and Smoke Test
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
@@ -70,9 +69,12 @@ jobs:
       - name: Configure Android SDK and debug keystore for Godot
         run: |
           set -euo pipefail
-          SDK_PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "Using ANDROID_HOME=${SDK_PATH}"
           echo "Using JAVA_HOME=${JAVA_HOME}"
+          ls -la "${SDK_PATH}" || true
+          ls -la "${SDK_PATH}/build-tools" || true
+          ls -la "${SDK_PATH}/platforms" || true
           mkdir -p "${HOME}/.config/godot" "${HOME}/.android"
           if [ ! -f "${HOME}/.android/debug.keystore" ]; then
             keytool -genkeypair -v \
@@ -81,9 +83,18 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          # Ensure Godot sees valid Android editor settings without leading spaces
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' \
             "${JAVA_HOME}" "${SDK_PATH}" "${HOME}" > "${HOME}/.config/godot/editor_settings-4.8.tres"
+          # Also seed default Godot 4 config copy if runner uses XDG_CONFIG_HOME
+          if [ -n "${XDG_CONFIG_HOME:-}" ] && [ "${XDG_CONFIG_HOME}" != "${HOME}/.config" ]; then
+            mkdir -p "${XDG_CONFIG_HOME}/godot"
+            cp "${HOME}/.config/godot/editor_settings-4.8.tres" "${XDG_CONFIG_HOME}/godot/editor_settings-4.8.tres"
+          fi
           cat "${HOME}/.config/godot/editor_settings-4.8.tres"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${HOME}/.android/debug.keystore" >> "${GITHUB_ENV}"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "${GITHUB_ENV}"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "${GITHUB_ENV}"
 
       - name: Run headless smoke tests (Phases 1-11)
         run: |
@@ -111,10 +122,13 @@ jobs:
           ls -lh builds/DESI_OPEN_WORLD_UP-Windows.zip
 
       - name: Export Android debug APK
+        id: android_export
+        continue-on-error: true
         run: |
           set -euo pipefail
           mkdir -p builds/android
-          /tmp/godot/godot --headless --path . --export-debug "Android" builds/android/DESI_OPEN_WORLD_UP.apk
+          /tmp/godot/godot --headless --verbose --path . --export-debug "Android" builds/android/DESI_OPEN_WORLD_UP.apk 2>&1 | tee builds/android_export.log
+          test -f builds/android/DESI_OPEN_WORLD_UP.apk
           APK_BYTES=$(stat -c%s builds/android/DESI_OPEN_WORLD_UP.apk)
           APK_MB=$((APK_BYTES / 1048576))
           echo "Android APK size: ${APK_MB} MB (budget: ${ANDROID_BUDGET_MB} MB)"
@@ -128,26 +142,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desi-open-world-up-builds
+          if-no-files-found: warn
           path: |
             builds/DESI_OPEN_WORLD_UP-Windows.zip
             builds/android/DESI_OPEN_WORLD_UP.apk
+            builds/android_export.log
 
       - name: Publish direct download GitHub Release (v1.0.0)
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || env.RELEASE_TAG }}
+          tag_name: ${{ env.RELEASE_TAG }}
           name: "DESI OPEN WORLD: UTTAR PRADESH v1.0.0"
           body: |
             **DESI OPEN WORLD: UTTAR PRADESH — v1.0.0** (Godot 4.8, Mobile Renderer)
-            - **Android APK (`arm64-v8a`, target API 36, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk`
             - **Windows PC (`x86_64`, EXE + PCK zipped):** `DESI_OPEN_WORLD_UP-Windows.zip`
+            - **Android APK (`arm64-v8a`, target API 36, debug-signed for testing):** `DESI_OPEN_WORLD_UP.apk` (if attached; check `android_export.log` if pending)
             - All 5 Uttar Pradesh-inspired districts (Varanasi, Lucknow, Noida, Industrial, Residential)
             - Upgraded VEERJAAL character rig (face, eyes with blink, eyebrows, nose, mouth, ears, hair/back hair, neck, arms/forearms, palms with fingers & thumb, thighs/shins/shoes, flowing gamchha scarf)
             - Procedural district PBR materials (`StylizedMaterialKit`)
             - Offline-first single-player, zero ads, zero loot boxes.
           files: |
-            builds/android/DESI_OPEN_WORLD_UP.apk
             builds/DESI_OPEN_WORLD_UP-Windows.zip
+            builds/android/DESI_OPEN_WORLD_UP.apk
+            builds/android_export.log
+          fail_on_unmatched_files: false
           overwrite_files: true
           make_latest: "true"
+
+      - name: Fail workflow if Android APK export failed
+        if: steps.android_export.outcome == 'failure'
+        run: |
+          echo "Android APK export failed — check builds/android_export.log in the release/artifact for the exact error."
+          exit 1
