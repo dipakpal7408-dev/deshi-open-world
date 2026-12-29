@@ -7,8 +7,10 @@ extends Node3D
 @export var follow_smooth_speed: float = 12.0
 @export var mouse_sensitivity: float = 0.0028
 @export var gamepad_sensitivity: float = 2.4
+@export var gamepad_deadzone: float = 0.15
 @export var touch_sensitivity: float = 0.005
 @export var invert_y: bool = false
+@export var reduced_camera_shake: bool = false
 @export var min_pitch_deg: float = -45.0
 @export var max_pitch_deg: float = 65.0
 @export var default_arm_length: float = 5.2
@@ -24,6 +26,7 @@ var _yaw: float = 0.0
 var _pitch: float = -0.25
 var _follow_target: Node3D = null
 var _mouse_captured: bool = false
+var _shake_strength: float = 0.0
 
 
 func _ready() -> void:
@@ -31,7 +34,26 @@ func _ready() -> void:
 		_follow_target = get_node_or_null(follow_target_path) as Node3D
 	if _spring_arm != null:
 		_spring_arm.spring_length = default_arm_length
+	_sync_from_settings()
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null and sm.has_signal(&"settings_changed"):
+		sm.settings_changed.connect(_sync_from_settings)
 	_apply_rotation()
+
+
+func _sync_from_settings() -> void:
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm == null:
+		return
+	mouse_sensitivity = float(sm.get_value("mouse_sensitivity", mouse_sensitivity))
+	invert_y = bool(sm.get_value("invert_y", invert_y))
+	gamepad_deadzone = float(sm.get_value("gamepad_deadzone", gamepad_deadzone))
+	reduced_camera_shake = bool(sm.get_value("reduced_camera_shake", reduced_camera_shake))
+
+
+func apply_shake(strength: float) -> void:
+	var scale := 0.2 if reduced_camera_shake else 1.0
+	_shake_strength = maxf(_shake_strength, clampf(strength * scale, 0.0, 0.35))
 
 
 func set_follow_target(target: Node3D) -> void:
@@ -78,8 +100,19 @@ func _physics_process(delta: float) -> void:
 	# Gamepad right-stick look
 	var joy_x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	var joy_y := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
-	if absf(joy_x) > 0.15 or absf(joy_y) > 0.15:
+	if absf(joy_x) > gamepad_deadzone or absf(joy_y) > gamepad_deadzone:
 		apply_look_delta(Vector2(joy_x, joy_y) * gamepad_sensitivity * delta)
+
+	# Decay camera shake cleanly
+	if _camera != null:
+		if _shake_strength > 0.002:
+			_camera.h_offset = randf_range(-_shake_strength, _shake_strength)
+			_camera.v_offset = randf_range(-_shake_strength, _shake_strength)
+			_shake_strength = lerpf(_shake_strength, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		else:
+			_camera.h_offset = 0.0
+			_camera.v_offset = 0.0
+			_shake_strength = 0.0
 
 	# Aim zoom
 	var is_aiming := Input.is_action_pressed(&"camera_aim")

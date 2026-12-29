@@ -1,7 +1,8 @@
 class_name WorldManager
 extends Node3D
 ## Coordinates active district streaming/loading, player spawning, camera/touch binding,
-## Mohalla Trust progression, and district travel between Varanasi, Lucknow, and Noida.
+## Mohalla Trust progression, navigation compass, interaction prompt, pause/settings sync,
+## save/continue, and district travel between Varanasi, Lucknow, and Noida.
 
 signal district_loaded(district_id: StringName)
 signal mohalla_trust_changed(trust_percent: float)
@@ -18,21 +19,30 @@ signal mohalla_trust_changed(trust_percent: float)
 @onready var _ped_manager: PedestrianManager = %PedestrianManager
 @onready var _camera: ThirdPersonCamera = %ThirdPersonCamera
 @onready var _touch_controls: TouchControls = %TouchControls
+@onready var _hud_layer: CanvasLayer = %HUD
+@onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _district_label: Label = %DistrictLabel
+@onready var _compass_label: Label = %CompassLabel
 @onready var _mission_banner: Label = %MissionBannerLabel
+@onready var _interact_prompt: Label = %InteractPromptLabel
+@onready var _toast_label: Label = %ToastLabel
 @onready var _wanted_label: Label = %WantedLabel
 @onready var _speed_label: Label = %SpeedLabel
 @onready var _trust_bar: ProgressBar = %MohallaTrustBar
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _flow_bar: ProgressBar = %FlowBar
+@onready var _dor_cooldown_bar: ProgressBar = %DorCooldownBar
 @onready var _dor_status_label: Label = %DorStatusLabel
 @onready var _district_switch_row: HBoxContainer = %DistrictSwitchRow
 @onready var _toggle_touch_btn: Button = %ToggleTouchButton
 @onready var _save_btn: Button = %SaveButton
+@onready var _pause_btn: Button = %PauseButton
 @onready var _back_btn: Button = %BackToMenuButton
 
 var active_district: DistrictBase = null
 var mohalla_trust: float = 25.0
+var _toast_timer: float = 0.0
+var _tuntun_nearby: bool = false
 
 
 func _get_registry() -> Node:
@@ -45,6 +55,10 @@ func _get_game_manager() -> Node:
 
 func _get_save_manager() -> Node:
 	return get_node_or_null("/root/SaveManager")
+
+
+func _get_settings_manager() -> Node:
+	return get_node_or_null("/root/SettingsManager")
 
 
 func save_current_state() -> bool:
@@ -60,7 +74,17 @@ func save_current_state() -> bool:
 		"active_mission_id": String(_mission_manager.active_mission_id) if _mission_manager != null else "",
 		"player_health": _player.health.current_health if (_player != null and _player.health != null) else 100.0,
 	}
-	return sm.save_game(data)
+	var ok: bool = bool(sm.save_game(data))
+	show_toast("Game Saved!" if ok else "Save Failed!")
+	return ok
+
+
+func show_toast(message: String, duration: float = 2.4) -> void:
+	if _toast_label == null:
+		return
+	_toast_label.text = message
+	_toast_label.visible = true
+	_toast_timer = duration
 
 
 func _ready() -> void:
@@ -69,6 +93,7 @@ func _ready() -> void:
 		_camera.set_follow_target(_player)
 		if _touch_controls != null:
 			_touch_controls.bind_targets(_player, _camera)
+			_touch_controls.interact_pressed.connect(_perform_interact)
 
 	if _player != null and _player.health != null:
 		_player.health.health_changed.connect(_on_health_changed)
@@ -79,6 +104,7 @@ func _ready() -> void:
 
 	if _player != null and _player.dor != null:
 		_player.dor.target_updated.connect(_on_dor_target_updated)
+		_player.dor.cooldown_updated.connect(_on_dor_cooldown_updated)
 
 	if _toggle_touch_btn != null and _touch_controls != null:
 		_toggle_touch_btn.pressed.connect(func() -> void:
@@ -86,15 +112,28 @@ func _ready() -> void:
 		)
 	if _save_btn != null:
 		_save_btn.pressed.connect(func() -> void:
-			var ok := save_current_state()
-			if _mission_banner != null:
-				_mission_banner.text = "Game Saved!" if ok else "Save Failed!"
+			save_current_state()
 		)
+	if _pause_btn != null:
+		_pause_btn.pressed.connect(toggle_pause)
 	if _back_btn != null:
 		_back_btn.pressed.connect(_on_back_pressed)
 
+	if _pause_menu != null:
+		_pause_menu.restart_checkpoint_requested.connect(func() -> void:
+			if _player != null:
+				_player.respawn()
+				show_toast("Respawned at Checkpoint")
+		)
+		_pause_menu.save_requested.connect(func() -> void:
+			var ok := save_current_state()
+			_pause_menu.set_status("Game Saved!" if ok else "Save Failed!")
+		)
+		_pause_menu.main_menu_requested.connect(_on_back_pressed)
+
 	if _tuntun != null:
 		_tuntun.player_nearby_changed.connect(func(near: bool) -> void:
+			_tuntun_nearby = near
 			if near and _mission_banner != null and _mission_manager != null and _mission_manager.active_mission_id == &"":
 				_mission_banner.text = "Press [F] to talk to Tuntun"
 		)
@@ -102,7 +141,7 @@ func _ready() -> void:
 			if _mission_manager != null:
 				var m := _mission_manager.start_next_mission()
 				if m.is_empty() and _mission_banner != null:
-					_mission_banner.text = "All Phase 6 Missions Complete! Thank you, Veerjaal!"
+					_mission_banner.text = "All Story & Boss Missions Complete! Thank you, Veerjaal!"
 		)
 
 	if _mission_manager != null:
@@ -116,9 +155,14 @@ func _ready() -> void:
 		)
 		_mission_manager.mission_completed.connect(func(_id: StringName, reward: float) -> void:
 			set_mohalla_trust(mohalla_trust + reward)
-			save_current_state()
+			var cfg := _get_settings_manager()
+			var auto_save_on: bool = true if cfg == null else bool(cfg.get_value("auto_save", true))
+			if auto_save_on:
+				save_current_state()
 			if _mission_banner != null:
-				_mission_banner.text = "Mission Complete! (+%.0f%% Mohalla Trust) — Saved" % reward
+				_mission_banner.text = "Mission Complete! (+%.0f%% Mohalla Trust)%s" % [
+					reward, " — Auto-Saved" if auto_save_on else ""
+				]
 		)
 
 	if _wanted_system != null:
@@ -129,10 +173,121 @@ func _ready() -> void:
 				_speed_label.text = "%.0f km/h" % kmh if _motorcycle.is_occupied else ""
 		)
 
+	var cfg_mgr := _get_settings_manager()
+	if cfg_mgr != null and cfg_mgr.has_signal(&"settings_changed"):
+		cfg_mgr.settings_changed.connect(_apply_user_settings)
+
 	_build_district_switch_buttons()
 	var reg := _get_registry()
+	var gm := _get_game_manager()
 	var start_id: StringName = reg.active_district_id if reg != null else &"varanasi"
+
+	# Restore save if launched via Continue on Main Menu
+	var loaded_hp: float = -1.0
+	if gm != null and bool(gm.get("pending_load_save")):
+		gm.pending_load_save = false
+		var sm := _get_save_manager()
+		if sm != null and bool(sm.has_save("slot_0")):
+			var saved: Dictionary = sm.load_game("slot_0")
+			start_id = StringName(saved.get("active_district", String(start_id)))
+			mohalla_trust = float(saved.get("mohalla_trust", mohalla_trust))
+			loaded_hp = float(saved.get("player_health", 100.0))
+			if _mission_manager != null:
+				_mission_manager.load_from_save(
+					saved.get("completed_missions", []),
+					String(saved.get("active_mission_id", ""))
+				)
+			show_toast("Save Restored (%s)" % String(start_id).capitalize())
+
 	load_district(start_id)
+	if loaded_hp > 0.0 and _player != null and _player.health != null:
+		_player.health.current_health = clampf(loaded_hp, 1.0, _player.health.max_health)
+		_on_health_changed(_player.health.current_health, _player.health.max_health)
+	_apply_user_settings()
+
+
+func _process(delta: float) -> void:
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0 and _toast_label != null:
+			_toast_label.visible = false
+	_update_compass_and_prompt()
+
+
+func _update_compass_and_prompt() -> void:
+	if _player == null:
+		return
+
+	# Interaction prompt
+	var cfg := _get_settings_manager()
+	var show_assist: bool = true if cfg == null else bool(cfg.get_value("interaction_assist", true))
+	if _interact_prompt != null:
+		var prompt_text := ""
+		if _motorcycle != null and _motorcycle.is_occupied:
+			prompt_text = "[F] Exit Motorcycle"
+		elif _motorcycle != null and _motorcycle.can_enter(_player):
+			prompt_text = "[F] Ride DesiMotorcycle"
+		elif _tuntun_nearby:
+			prompt_text = "[F] Talk to Tuntun"
+		_interact_prompt.visible = show_assist and not prompt_text.is_empty()
+		_interact_prompt.text = prompt_text
+
+	# Navigation compass toward active objective or Tuntun
+	if _compass_label == null:
+		return
+	var target_node: Node3D = null
+	var target_name := "Tuntun"
+	if _mission_manager != null and _mission_manager.active_mission_id != &"" and _enemy_container != null:
+		for child in _enemy_container.get_children():
+			if child is EnemyAI and not (child as EnemyAI).is_defeated():
+				target_node = child as Node3D
+				target_name = "Threat"
+				break
+	if target_node == null and _tuntun != null:
+		target_node = _tuntun
+		target_name = "Tuntun"
+	if target_node != null:
+		var delta_v := target_node.global_position - _player.global_position
+		var dist := Vector2(delta_v.x, delta_v.z).length()
+		var dir_str := _cardinal_from_vec(delta_v)
+		_compass_label.text = "NAV: %s %.0fm — %s" % [dir_str, dist, target_name]
+	else:
+		_compass_label.text = "NAV: Explore District"
+
+
+func _cardinal_from_vec(v: Vector3) -> String:
+	var angle_deg := rad_to_deg(atan2(v.x, -v.z))
+	if angle_deg < 0.0:
+		angle_deg += 360.0
+	var dirs: Array[String] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	var idx := int(round(angle_deg / 45.0)) % 8
+	return dirs[idx]
+
+
+func _apply_user_settings() -> void:
+	var cfg := _get_settings_manager()
+	if cfg == null:
+		return
+	if _hud_layer != null:
+		_hud_layer.visible = bool(cfg.get_value("show_hud", true))
+	var tscale := float(cfg.get_value("text_scale", 1.0))
+	if _mission_banner != null:
+		_mission_banner.add_theme_font_size_override(&"font_size", int(round(15.0 * tscale)))
+	if _interact_prompt != null:
+		_interact_prompt.add_theme_font_size_override(&"font_size", int(round(17.0 * tscale)))
+	if active_district != null:
+		cfg.apply_to_scene(active_district)
+
+
+func toggle_pause() -> void:
+	if _pause_menu == null:
+		return
+	if _pause_menu.visible:
+		if _pause_menu.is_settings_open():
+			return
+		_pause_menu.close_pause()
+	else:
+		_pause_menu.open_pause()
 
 
 func load_district(district_id: StringName) -> bool:
@@ -187,6 +342,9 @@ func load_district(district_id: StringName) -> bool:
 		_district_label.text = "%s — %s" % [info["display_name"], info["subtitle"]]
 
 	set_mohalla_trust(mohalla_trust)
+	var cfg := _get_settings_manager()
+	if cfg != null:
+		cfg.apply_to_scene(instance)
 	district_loaded.emit(district_id)
 	return true
 
@@ -265,13 +423,33 @@ func _on_flow_changed(meter: float, combo: int, golden_active: bool) -> void:
 
 func _on_dor_target_updated(has_valid: bool, _pos: Vector3) -> void:
 	if _dor_status_label != null and (_player == null or _player.flow == null or _player.flow.combo_count == 0):
-		_dor_status_label.text = "Dor: [E/RMB] Ready" if has_valid else "Dor: Aim at Rooftop/Pylon"
+		_dor_status_label.text = "Dor: [E/RMB] Ready" if has_valid else "Dor: Aim"
+
+
+func _on_dor_cooldown_updated(remaining: float, total: float) -> void:
+	if _dor_cooldown_bar == null:
+		return
+	var ready_ratio := 1.0 if total <= 0.001 else clampf(1.0 - (remaining / total), 0.0, 1.0)
+	_dor_cooldown_bar.value = ready_ratio * 100.0
+
+
+func _perform_interact() -> void:
+	if _motorcycle != null and _motorcycle.is_occupied:
+		_motorcycle.exit_vehicle()
+		return
+	if _motorcycle != null and _player != null and _motorcycle.can_enter(_player):
+		_motorcycle.enter_vehicle(_player, _camera)
+		return
+	if _tuntun != null and _tuntun_nearby:
+		_tuntun.trigger_interact()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"interact") and _motorcycle != null and _player != null:
-		if _motorcycle.can_enter(_player):
-			_motorcycle.enter_vehicle(_player, _camera)
+	if event.is_action_pressed(&"pause"):
+		toggle_pause()
+		return
+	if event.is_action_pressed(&"interact"):
+		_perform_interact()
 
 
 func _on_wanted_level_changed(level: int, label_text: String) -> void:
@@ -296,6 +474,8 @@ func _on_wanted_level_changed(level: int, label_text: String) -> void:
 
 
 func _on_back_pressed() -> void:
+	get_tree().paused = false
 	if _camera != null:
 		_camera.set_mouse_capture(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/main/Main.tscn")

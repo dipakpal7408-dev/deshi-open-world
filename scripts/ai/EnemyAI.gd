@@ -153,7 +153,11 @@ func _perform_attack() -> void:
 		if _target_player.combat != null and _target_player.combat.is_invulnerable:
 			return
 		if _target_player.health != null:
-			_target_player.health.take_damage(attack_damage)
+			var dmg_mult := 1.0
+			var sm := get_node_or_null("/root/SettingsManager")
+			if sm != null and sm.has_method(&"get_difficulty_damage_multiplier"):
+				dmg_mult = float(sm.call(&"get_difficulty_damage_multiplier"))
+			_target_player.health.take_damage(attack_damage * dmg_mult)
 	else:
 		if projectile_scene != null and get_parent() != null:
 			var bolt := projectile_scene.instantiate() as FictionalBlasterBolt

@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SettingsMenu.tscn" id="2_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/CreditsPanel.tscn" id="3_credits"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -31,7 +33,7 @@ grow_vertical = 2
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
 custom_minimum_size = Vector2(680, 0)
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -45,7 +47,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.88, 0.96, 1)
 theme_override_font_sizes/font_size = 18
-text = "Phase 1 Foundation • Starring VEERJAAL (Dor Shakti)"
+text = "Starring VEERJAAL • Dor Shakti & Patang Glide"
 horizontal_alignment = 1
 
 [node name="DistrictButtons" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
@@ -62,9 +64,54 @@ theme_override_font_sizes/font_size = 15
 text = "Select a Uttar Pradesh district"
 horizontal_alignment = 1
 
-[node name="EnterTestGroundButton" type="Button" parent="CenterContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 48)
+[node name="ButtonsColumn" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Enter Uttar Pradesh (Threaded Load)"
+theme_override_constants/separation = 10
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonsColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 44)
+layout_mode = 2
+text = "New Game"
+
+[node name="ContinueButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonsColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 44)
+layout_mode = 2
+disabled = true
+text = "Continue"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonsColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+text = "Settings & Controls"
+
+[node name="CreditsButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonsColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+text = "Credits"
+
+[node name="ExitButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonsColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+text = "Exit"
+
+[node name="VersionLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.62, 0.75, 1)
+theme_override_font_sizes/font_size = 12
+text = "Phase 8 • Offline-First • Zero Ads • Godot 4.8"
+horizontal_alignment = 1
+
+[node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
+unique_name_in_owner = true
+visible = false
+
+[node name="CreditsPanel" parent="." instance=ExtResource("3_credits")]
+unique_name_in_owner = true
+visible = false

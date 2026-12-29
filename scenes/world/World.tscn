@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/WorldManager.gd" id="1_wm"]
 [ext_resource type="Script" path="res://scripts/core/PerformanceMonitor.gd" id="2_perf"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/vehicles/DesiMotorcycle.tscn" id="13_bike"]
 [ext_resource type="Script" path="res://scripts/police/WantedSystem.gd" id="14_wanted"]
 [ext_resource type="PackedScene" path="res://scenes/police/FictionalPatrolUnit.tscn" id="15_patrol"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="16_pause"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -60,76 +61,117 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="HUD" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
 
-[node name="TopBar" type="HBoxContainer" parent="HUD"]
+[node name="TopPanel" type="VBoxContainer" parent="HUD"]
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 16.0
-offset_top = 14.0
+offset_top = 12.0
 offset_right = -16.0
-offset_bottom = 52.0
+offset_bottom = 96.0
 grow_horizontal = 2
+theme_override_constants/separation = 6
+
+[node name="TopRow" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="DistrictLabel" type="Label" parent="HUD/TopBar"]
+[node name="DistrictLabel" type="Label" parent="HUD/TopPanel/TopRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "Uttar Pradesh"
 
-[node name="HealthBar" type="ProgressBar" parent="HUD/TopBar"]
+[node name="HpTag" type="Label" parent="HUD/TopPanel/TopRow"]
+layout_mode = 2
+text = "HP"
+
+[node name="HealthBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 24)
+custom_minimum_size = Vector2(108, 22)
 layout_mode = 2
 value = 100.0
 
-[node name="FlowBar" type="ProgressBar" parent="HUD/TopBar"]
+[node name="FlowTag" type="Label" parent="HUD/TopPanel/TopRow"]
+layout_mode = 2
+text = "Flow"
+
+[node name="FlowBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 24)
+custom_minimum_size = Vector2(90, 22)
 layout_mode = 2
 max_value = 100.0
 value = 0.0
 
-[node name="MohallaTrustBar" type="ProgressBar" parent="HUD/TopBar"]
+[node name="TrustTag" type="Label" parent="HUD/TopPanel/TopRow"]
+layout_mode = 2
+text = "Trust"
+
+[node name="MohallaTrustBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 24)
+custom_minimum_size = Vector2(90, 22)
 layout_mode = 2
 max_value = 100.0
 value = 25.0
 
-[node name="DorStatusLabel" type="Label" parent="HUD/TopBar"]
+[node name="DorCooldownBar" type="ProgressBar" parent="HUD/TopPanel/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 22)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="DorStatusLabel" type="Label" parent="HUD/TopPanel/TopRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Dor: Ready"
 
-[node name="WantedLabel" type="Label" parent="HUD/TopBar"]
+[node name="SecondRow" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CompassLabel" type="Label" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.92, 1, 1)
+text = "NAV: Searching objective..."
+
+[node name="WantedLabel" type="Label" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Wanted: Clear"
 
-[node name="SpeedLabel" type="Label" parent="HUD/TopBar"]
+[node name="SpeedLabel" type="Label" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = ""
 
-[node name="DistrictSwitchRow" type="HBoxContainer" parent="HUD/TopBar"]
+[node name="DistrictSwitchRow" type="HBoxContainer" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ToggleTouchButton" type="Button" parent="HUD/TopBar"]
+[node name="ToggleTouchButton" type="Button" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Touch"
 
-[node name="SaveButton" type="Button" parent="HUD/TopBar"]
+[node name="SaveButton" type="Button" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Save"
 
-[node name="BackToMenuButton" type="Button" parent="HUD/TopBar"]
+[node name="PauseButton" type="Button" parent="HUD/TopPanel/SecondRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pause"
+
+[node name="BackToMenuButton" type="Button" parent="HUD/TopPanel/SecondRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Menu"
@@ -139,15 +181,56 @@ unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -280.0
-offset_top = 60.0
-offset_right = 280.0
-offset_bottom = 96.0
+offset_left = -320.0
+offset_top = 86.0
+offset_right = 320.0
+offset_bottom = 120.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.65, 1)
 theme_override_font_sizes/font_size = 15
 text = "Talk to Tuntun [F] to start a mission!"
 horizontal_alignment = 1
+
+[node name="InteractPromptLabel" type="Label" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -108.0
+offset_right = 220.0
+offset_bottom = -74.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+text = "[F] Interact"
+horizontal_alignment = 1
+
+[node name="ToastLabel" type="Label" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -68.0
+offset_right = 200.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.55, 1, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+text = "Game Saved"
+horizontal_alignment = 1
+
+[node name="PauseMenu" parent="." instance=ExtResource("16_pause")]
+unique_name_in_owner = true
 
 [node name="PerformanceMonitor" type="CanvasLayer" parent="."]
 script = ExtResource("2_perf")
