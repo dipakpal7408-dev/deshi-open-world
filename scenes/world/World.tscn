@@ -5,6 +5,11 @@
 [ext_resource type="PackedScene" path="res://scenes/player/Veerjaal.tscn" id="3_veerjaal"]
 [ext_resource type="PackedScene" path="res://scenes/camera/ThirdPersonCamera.tscn" id="4_cam"]
 [ext_resource type="PackedScene" path="res://scenes/ui/TouchControls.tscn" id="5_touch"]
+[ext_resource type="PackedScene" path="res://scenes/companions/Sheru.tscn" id="6_sheru"]
+[ext_resource type="Script" path="res://scripts/ai/PedestrianManager.gd" id="7_pedmgr"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/CitizenNPC.tscn" id="8_citizen"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/EnemyBrawler.tscn" id="9_brawler"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/EnemyEnforcer.tscn" id="10_enforcer"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_wm")
@@ -13,6 +18,17 @@ script = ExtResource("1_wm")
 unique_name_in_owner = true
 
 [node name="Veerjaal" parent="." instance=ExtResource("3_veerjaal")]
+unique_name_in_owner = true
+
+[node name="Sheru" parent="." instance=ExtResource("6_sheru")]
+unique_name_in_owner = true
+
+[node name="PedestrianManager" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_pedmgr")
+citizen_scene = ExtResource("8_citizen")
+
+[node name="EnemyContainer" type="Node3D" parent="."]
 unique_name_in_owner = true
 
 [node name="ThirdPersonCamera" parent="." instance=ExtResource("4_cam")]

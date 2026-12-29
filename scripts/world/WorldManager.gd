@@ -7,7 +7,10 @@ signal district_loaded(district_id: StringName)
 signal mohalla_trust_changed(trust_percent: float)
 
 @onready var _district_container: Node3D = %DistrictContainer
+@onready var _enemy_container: Node3D = %EnemyContainer
 @onready var _player: VeerjaalController = %Veerjaal
+@onready var _sheru: SheruAI = %Sheru
+@onready var _ped_manager: PedestrianManager = %PedestrianManager
 @onready var _camera: ThirdPersonCamera = %ThirdPersonCamera
 @onready var _touch_controls: TouchControls = %TouchControls
 @onready var _district_label: Label = %DistrictLabel
@@ -96,6 +99,12 @@ func load_district(district_id: StringName) -> bool:
 		_player.global_position = spawn_pos
 		_player.set_spawn_point(spawn_pos)
 		_player.velocity = Vector3.ZERO
+		if _sheru != null:
+			_sheru.global_position = spawn_pos + Vector3(1.8, 0.2, 1.8)
+			_sheru.set_follow_target(_player)
+		if _ped_manager != null:
+			_ped_manager.spawn_capped_citizens(_district_container, spawn_pos + Vector3(0.0, 0.0, -8.0), 4)
+		_spawn_district_enemies(spawn_pos)
 	if _camera != null and _player != null:
 		_camera.set_follow_target(_player)
 
@@ -114,6 +123,32 @@ func set_mohalla_trust(percent: float) -> void:
 	if active_district != null:
 		active_district.apply_mohalla_trust(mohalla_trust / 100.0)
 	mohalla_trust_changed.emit(mohalla_trust)
+
+
+func _spawn_district_enemies(spawn_pos: Vector3) -> void:
+	if _enemy_container == null:
+		return
+	for child in _enemy_container.get_children():
+		child.queue_free()
+
+	var brawler_scene := load("res://scenes/enemies/EnemyBrawler.tscn") as PackedScene
+	var enforcer_scene := load("res://scenes/enemies/EnemyEnforcer.tscn") as PackedScene
+	if brawler_scene != null:
+		var brawler := brawler_scene.instantiate() as EnemyAI
+		if brawler != null:
+			_enemy_container.add_child(brawler)
+			brawler.global_position = spawn_pos + Vector3(4.0, 0.2, -5.0)
+			brawler.defeated.connect(func(_e: EnemyAI) -> void:
+				set_mohalla_trust(mohalla_trust + 15.0)
+			)
+	if enforcer_scene != null:
+		var enforcer := enforcer_scene.instantiate() as EnemyAI
+		if enforcer != null:
+			_enemy_container.add_child(enforcer)
+			enforcer.global_position = spawn_pos + Vector3(-5.0, 0.2, -9.0)
+			enforcer.defeated.connect(func(_e: EnemyAI) -> void:
+				set_mohalla_trust(mohalla_trust + 20.0)
+			)
 
 
 func _build_district_switch_buttons() -> void:

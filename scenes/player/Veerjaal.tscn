@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/player/HealthComponent.gd" id="3_hp"]
 [ext_resource type="Script" path="res://scripts/dor_system/DorShaktiComponent.gd" id="4_dor"]
 [ext_resource type="Script" path="res://scripts/dor_system/FlowComboComponent.gd" id="5_flow"]
+[ext_resource type="Script" path="res://scripts/combat/CombatComponent.gd" id="6_combat"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.36
@@ -190,3 +191,7 @@ script = ExtResource("4_dor")
 [node name="FlowComboComponent" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("5_flow")
+
+[node name="CombatComponent" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_combat")

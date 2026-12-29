@@ -30,6 +30,7 @@ signal respawn_triggered(spawn_position: Vector3)
 @onready var health: HealthComponent = %HealthComponent
 @onready var dor: DorShaktiComponent = %DorShaktiComponent
 @onready var flow: FlowComboComponent = %FlowComboComponent
+@onready var combat: CombatComponent = %CombatComponent
 
 var _camera: ThirdPersonCamera = null
 var _spawn_position: Vector3 = Vector3.ZERO
@@ -43,6 +44,7 @@ var _touch_glide: bool = false
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	_spawn_position = global_position
 	if not camera_path.is_empty():
 		_camera = get_node_or_null(camera_path) as ThirdPersonCamera
@@ -54,6 +56,8 @@ func _ready() -> void:
 			if flow != null:
 				flow.register_chain_action(&"dor_swing", 20.0)
 		)
+	if combat != null:
+		combat.setup(self)
 	if flow != null:
 		flow.flow_changed.connect(_on_flow_changed)
 	if _patang_mesh != null:
@@ -100,6 +104,20 @@ func trigger_dor_input() -> void:
 		dor.try_attach()
 
 
+func trigger_attack_input() -> void:
+	if combat == null:
+		return
+	var facing := _visual_root.global_transform.basis.z if _visual_root != null else Vector3.FORWARD
+	combat.try_attack(facing)
+
+
+func trigger_dodge_input() -> void:
+	if combat == null:
+		return
+	var facing := _visual_root.global_transform.basis.z if _visual_root != null else Vector3.FORWARD
+	combat.try_dodge(Vector3(velocity.x, 0.0, velocity.z), facing)
+
+
 func _physics_process(delta: float) -> void:
 	if global_position.y < fall_respawn_y:
 		respawn()
@@ -107,6 +125,19 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed(&"dor_grapple"):
 		trigger_dor_input()
+	if Input.is_action_just_pressed(&"attack"):
+		trigger_attack_input()
+	if Input.is_action_just_pressed(&"dodge"):
+		trigger_dodge_input()
+
+	if combat != null and combat.is_dodging:
+		var dv := combat.get_dodge_velocity()
+		velocity.x = dv.x
+		velocity.z = dv.z
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		move_and_slide()
+		return
 
 	var input_vec := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_backward")
 	if _touch_move_vector.length_squared() > input_vec.length_squared():

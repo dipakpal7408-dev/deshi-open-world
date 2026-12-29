@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/companions/SheruAI.gd" id="1_sheru"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_sheru"]
+radius = 0.35
+
+[sub_resource type="BoxMesh" id="BoxMesh_sheru_body"]
+size = Vector3(0.45, 0.45, 0.85)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sheru"]
+albedo_color = Color(0.82, 0.58, 0.28, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_sheru_head"]
+radius = 0.22
+height = 0.44
+
+[node name="Sheru" type="CharacterBody3D"]
+collision_layer = 2
+script = ExtResource("1_sheru")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+shape = SubResource("SphereShape3D_sheru")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("BoxMesh_sheru_body")
+surface_material_override/0 = SubResource("StandardMaterial3D_sheru")
+
+[node name="HeadMesh" type="MeshInstance3D" parent="BodyMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, -0.42)
+mesh = SubResource("SphereMesh_sheru_head")
+surface_material_override/0 = SubResource("StandardMaterial3D_sheru")

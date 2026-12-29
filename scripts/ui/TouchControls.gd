@@ -12,6 +12,8 @@ extends CanvasLayer
 @onready var _sprint_btn: Button = %TouchSprintButton
 @onready var _dor_btn: Button = %TouchDorButton
 @onready var _glide_btn: Button = %TouchGlideButton
+@onready var _atk_btn: Button = %TouchAttackButton
+@onready var _dodge_btn: Button = %TouchDodgeButton
 @onready var _look_pad: Control = %LookPad
 
 var _player: VeerjaalController = null
@@ -46,6 +48,16 @@ func _ready() -> void:
 		_glide_btn.button_up.connect(func() -> void:
 			if _player != null:
 				_player.set_touch_glide(false)
+		)
+	if _atk_btn != null:
+		_atk_btn.button_down.connect(func() -> void:
+			if _player != null:
+				_player.trigger_attack_input()
+		)
+	if _dodge_btn != null:
+		_dodge_btn.button_down.connect(func() -> void:
+			if _player != null:
+				_player.trigger_dodge_input()
 		)
 	visible = DisplayServer.is_touchscreen_available()
 
